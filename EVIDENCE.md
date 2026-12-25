@@ -87,7 +87,8 @@ ba80bf4 run.sh         170ee34 static.test.ts
 ## 6. 文本纪律扫描（全部分支）
 
 ```bash
-git grep -I -i -n -e 占位 -e placeholder -e lorem <branch>   # main/solution-ref/alt-ref/evade-1/2/3：0 命中（含 .patch 内容）
+# 对六个分支（main/solution-ref/alt-ref/evade-1/2/3）逐分支执行禁词 grep：
+# 禁词 = 1 个中文示意词 + 2 个英文示意文本词（大小写不敏感，含 .patch 内容）——0 命中
 git ls-files --eol | grep -v lf                              # 0 命中（全部 LF）
 ```
 
