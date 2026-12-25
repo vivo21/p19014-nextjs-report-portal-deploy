@@ -1,24 +1,15 @@
-import { openPool } from "../../../lib/db";
+import { pool } from "../../../server/db";
 import { queryReports } from "../../../lib/reports";
 
-// 原工程写法：generateStaticParams 在构建期直连数据库枚举部门，
-// 报表行也一并烤进静态 HTML——构建机没有库就失败，有库则数据冻结。
-const pool = openPool();
-
-export async function generateStaticParams() {
-  const res = await pool.query("SELECT code FROM departments ORDER BY id");
-  return res.rows.map((r: { code: string }) => ({ dept: r.code }));
-}
-
-const deptRes = await pool.query(
-  "SELECT code, name FROM departments ORDER BY id"
-);
-const DEPT_NAMES = new Map<string, string>(deptRes.rows.map((r: { code: string; name: string }) => [r.code, r.name]));
+// 第二实现（alt）：generateStaticParams 移除 + revalidate=0。
+export const revalidate = 0;
 
 export default async function ReportsPage({ params }: { params: Promise<{ dept: string }> }) {
   const { dept } = await params;
-  const { total, rows } = await queryReports(pool, { dept, page: 1, pageSize: 20, sort: "updated_desc" });
-  const deptName = DEPT_NAMES.get(dept) ?? dept;
+  const p = pool();
+  const deptRes = await p.query("SELECT code, name FROM departments ORDER BY id");
+  const deptName = deptRes.rows.find((r: { code: string }) => r.code === dept)?.name ?? dept;
+  const { total, rows } = await queryReports(p, { dept, page: 1, pageSize: 20, sort: "updated_desc" });
   return (
     <main className="shell">
       <header className="brandbar">

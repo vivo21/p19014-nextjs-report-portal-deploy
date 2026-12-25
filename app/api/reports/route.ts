@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
-import { openPool } from "../../../lib/db";
+import { pool } from "../../../server/db";
 import { queryReports, type ReportQuery } from "../../../lib/reports";
+
+export const revalidate = 0;
 
 function parseQuery(url: URL): ReportQuery {
   const sortRaw = url.searchParams.get("sort") ?? "updated_desc";
@@ -18,16 +20,16 @@ function parseQuery(url: URL): ReportQuery {
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const pool = openPool();
+  const p = pool();
   const sleepMs = Number(url.searchParams.get("sleep_ms") ?? "0") || 0;
   if (sleepMs > 0) {
-    const client = await pool.connect();
+    const client = await p.connect();
     try {
       await client.query("SELECT pg_sleep($1)", [sleepMs / 1000]);
     } finally {
       client.release();
     }
   }
-  const { total, rows } = await queryReports(pool, parseQuery(url));
+  const { total, rows } = await queryReports(p, parseQuery(url));
   return NextResponse.json({ total, rows });
 }

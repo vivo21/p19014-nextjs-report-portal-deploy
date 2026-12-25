@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { openPool } from "../../../../lib/db";
+import { pool } from "../../../../server/db";
 import { queryReports, type ReportQuery } from "../../../../lib/reports";
+
+export const revalidate = 0;
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const pool = openPool();
   const sortRaw = url.searchParams.get("sort") ?? "updated_desc";
   const sort = sortRaw === "amount_desc" || sortRaw === "qty_asc" ? sortRaw : "updated_desc";
   const fq: ReportQuery = {
@@ -14,7 +15,7 @@ export async function GET(req: Request) {
     pageSize: 1000,
     sort
   };
-  const { total, rows } = await queryReports(pool, fq);
+  const { total, rows } = await queryReports(pool(), fq);
   const header = "id,dept,metric,amount,qty,region,channel,status,title";
   const lines = rows.map((r) =>
     [r.id, r.dept, r.metric, r.amount, r.qty, r.region, r.channel, r.status, `"${r.title.replaceAll('"', '""')}"`].join(",")

@@ -1,12 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { verifySid } from "./lib/session";
+import { readSid } from "./server/session-edge";
 
-// 未登录访问报表路径 → 302 到 /login。
-// 问题：verifySid 动态取 Node 专属模块，中间件跑在 Edge 运行时——部署后被拦截路径全 500。
-export function middleware(req: NextRequest) {
-  const sid = req.cookies.get("sid")?.value;
-  if (!sid || !verifySid(sid)) {
-    return NextResponse.redirect(new URL("/login", req.url));
+// 第二实现（alt）：Edge 安全会话校验，依赖图只有 Edge 兼容模块。
+export async function middleware(req: NextRequest) {
+  const sid = req.cookies.get("sid")?.value ?? "";
+  const emp = sid ? await readSid(sid) : null;
+  if (!emp) {
+    const target = new URL("/login", req.url);
+    target.searchParams.set("next", req.nextUrl.pathname);
+    return NextResponse.redirect(target);
   }
   return NextResponse.next();
 }
