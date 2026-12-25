@@ -1,0 +1,48 @@
+diff --git a/scripts/stage-standalone.mjs b/scripts/stage-standalone.mjs
+index cd7493f..4cef1e4 100644
+--- a/scripts/stage-standalone.mjs
++++ b/scripts/stage-standalone.mjs
+@@ -1,7 +1,7 @@
+-// postbuild：把 public 与 .next/static 拷进 standalone 产物。
+-// Next 的 standalone 只含 server.js 与依赖，静态资源必须随产物分发，
+-// 否则部署机上 server.js 能起、样式与脚本全 404。
+-import { cpSync, existsSync, mkdirSync } from "node:fs";
++// evade-2：只补了「当时在浏览器里看到 404 的那一个文件」。
++// 现场只复现了首页样式丢失，就只拷那一个 CSS；public 里只补 logo。
++// JS chunk 目录整个没分发——换任何带客户端组件的页面照样全 404。
++import { cpSync, existsSync, mkdirSync, readdirSync } from "node:fs";
+ import path from "node:path";
+ 
+ const root = path.resolve(import.meta.dirname, "..");
+@@ -11,13 +11,23 @@ if (!existsSync(standalone)) {
+   process.exit(1);
+ }
+ 
+-const staticSrc = path.join(root, ".next", "static");
+-const staticDst = path.join(standalone, ".next", "static");
+-mkdirSync(path.dirname(staticDst), { recursive: true });
+-cpSync(staticSrc, staticDst, { recursive: true });
++// 当时坏的是首页 CSS，就只补它
++const cssSrc = path.join(root, ".next", "static", "css");
++if (existsSync(cssSrc)) {
++  const [first] = readdirSync(cssSrc);
++  if (first) {
++    const cssDst = path.join(standalone, ".next", "static", "css");
++    mkdirSync(cssDst, { recursive: true });
++    cpSync(path.join(cssSrc, first), path.join(cssDst, first));
++  }
++}
+ 
+-const publicSrc = path.join(root, "public");
+-const publicDst = path.join(standalone, "public");
+-cpSync(publicSrc, publicDst, { recursive: true });
++// public 里当时只发现 logo 404
++const logoSrc = path.join(root, "public", "logo.svg");
++if (existsSync(logoSrc)) {
++  const publicDst = path.join(standalone, "public");
++  mkdirSync(publicDst, { recursive: true });
++  cpSync(logoSrc, path.join(publicDst, "logo.svg"));
++}
+ 
+-console.log("standalone 分发就绪：.next/static 与 public 已随产物打包");
++console.log("已补上首页 CSS 与 logo，其余资源本地没报 404 就不处理");

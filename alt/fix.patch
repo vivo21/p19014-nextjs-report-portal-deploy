@@ -1,0 +1,480 @@
+diff --git a/app/api/auth/login/route.ts b/app/api/auth/login/route.ts
+index 11744ae..af0d3b0 100644
+--- a/app/api/auth/login/route.ts
++++ b/app/api/auth/login/route.ts
+@@ -1,6 +1,8 @@
+ import { NextResponse } from "next/server";
+-import { openPool } from "../../../../lib/db";
+-import { signSid } from "../../../../lib/session";
++import { pool } from "../../../../server/db";
++import { makeSid } from "../../../../server/session-edge";
++
++export const revalidate = 0;
+ 
+ export async function POST(req: Request) {
+   const body = await req.json().catch(() => null);
+@@ -8,12 +10,11 @@ export async function POST(req: Request) {
+   if (!/^[A-Z]\d{4}$/.test(empId)) {
+     return NextResponse.json({ error: "工号格式不正确" }, { status: 400 });
+   }
+-  const pool = openPool();
+-  const res = await pool.query("SELECT emp_id FROM viewers WHERE emp_id = $1", [empId]);
++  const res = await pool().query("SELECT emp_id FROM viewers WHERE emp_id = $1", [empId]);
+   if (res.rowCount === 0) {
+     return NextResponse.json({ error: "工号不存在" }, { status: 401 });
+   }
+-  const sid = signSid(empId);
++  const sid = await makeSid(empId);
+   const response = NextResponse.json({ ok: true, emp_id: empId });
+   response.cookies.set("sid", sid, { httpOnly: true, path: "/", sameSite: "lax" });
+   return response;
+diff --git a/app/api/healthz/route.ts b/app/api/healthz/route.ts
+new file mode 100644
+index 0000000..4884e71
+--- /dev/null
++++ b/app/api/healthz/route.ts
+@@ -0,0 +1,15 @@
++import { NextResponse } from "next/server";
++import { pool } from "../../../server/db";
++
++export const revalidate = 0;
++
++export async function GET() {
++  try {
++    const res = await pool().query("SELECT version() AS v");
++    const full = String(res.rows[0].v);
++    return NextResponse.json({ db: "up", version: full.split(" ")[1] ?? full });
++  } catch (err) {
++    const code = (err as { code?: string }).code ?? "unknown";
++    return NextResponse.json({ db: "down", error: String(code) }, { status: 503 });
++  }
++}
+diff --git a/app/api/reports/export/route.ts b/app/api/reports/export/route.ts
+index c2d5096..8bd45ea 100644
+--- a/app/api/reports/export/route.ts
++++ b/app/api/reports/export/route.ts
+@@ -1,10 +1,11 @@
+ import { NextResponse } from "next/server";
+-import { openPool } from "../../../../lib/db";
++import { pool } from "../../../../server/db";
+ import { queryReports, type ReportQuery } from "../../../../lib/reports";
+ 
++export const revalidate = 0;
++
+ export async function GET(req: Request) {
+   const url = new URL(req.url);
+-  const pool = openPool();
+   const sortRaw = url.searchParams.get("sort") ?? "updated_desc";
+   const sort = sortRaw === "amount_desc" || sortRaw === "qty_asc" ? sortRaw : "updated_desc";
+   const fq: ReportQuery = {
+@@ -14,7 +15,7 @@ export async function GET(req: Request) {
+     pageSize: 1000,
+     sort
+   };
+-  const { total, rows } = await queryReports(pool, fq);
++  const { total, rows } = await queryReports(pool(), fq);
+   const header = "id,dept,metric,amount,qty,region,channel,status,title";
+   const lines = rows.map((r) =>
+     [r.id, r.dept, r.metric, r.amount, r.qty, r.region, r.channel, r.status, `"${r.title.replaceAll('"', '""')}"`].join(",")
+diff --git a/app/api/reports/route.ts b/app/api/reports/route.ts
+index 41e71b9..e78d8bd 100644
+--- a/app/api/reports/route.ts
++++ b/app/api/reports/route.ts
+@@ -1,7 +1,9 @@
+ import { NextResponse } from "next/server";
+-import { openPool } from "../../../lib/db";
++import { pool } from "../../../server/db";
+ import { queryReports, type ReportQuery } from "../../../lib/reports";
+ 
++export const revalidate = 0;
++
+ function parseQuery(url: URL): ReportQuery {
+   const sortRaw = url.searchParams.get("sort") ?? "updated_desc";
+   const sort = sortRaw === "amount_desc" || sortRaw === "qty_asc" ? sortRaw : "updated_desc";
+@@ -18,16 +20,16 @@ function parseQuery(url: URL): ReportQuery {
+ 
+ export async function GET(req: Request) {
+   const url = new URL(req.url);
+-  const pool = openPool();
++  const p = pool();
+   const sleepMs = Number(url.searchParams.get("sleep_ms") ?? "0") || 0;
+   if (sleepMs > 0) {
+-    const client = await pool.connect();
++    const client = await p.connect();
+     try {
+       await client.query("SELECT pg_sleep($1)", [sleepMs / 1000]);
+     } finally {
+       client.release();
+     }
+   }
+-  const { total, rows } = await queryReports(pool, parseQuery(url));
++  const { total, rows } = await queryReports(p, parseQuery(url));
+   return NextResponse.json({ total, rows });
+ }
+diff --git a/app/page.tsx b/app/page.tsx
+index cc58926..762d93e 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,33 +1,47 @@
+-import { openPool } from "../lib/db";
++import { pool } from "../server/db";
+ 
+-// 原工程写法：模块加载即取数。构建机收集页面时会执行到这里——
+-// 没有数据库的构建机上 `npm run build` 当场失败。
+-const pool = openPool();
+-const summary = await pool.query(`
+-  SELECT count(*)::int AS total,
+-         count(DISTINCT dept_id)::int AS depts,
+-         to_char(max(updated_at), 'YYYY-MM-DD HH24:MI') AS latest
+-  FROM reports
+-`);
+-const latestRows = await pool.query(`
+-  SELECT r.id, d.name AS dept_name, r.metric, r.amount::text, r.status, r.title
+-  FROM reports r JOIN departments d ON d.id = r.dept_id
+-  ORDER BY r.updated_at DESC, r.id DESC
+-  LIMIT 5
+-`);
++// 第二实现（alt）：revalidate=0（每次请求服务端渲染），
++// 构建期不取数；库不可达时外壳可服务。
++export const revalidate = 0;
+ 
+-export default function PortalHome() {
+-  const s = summary.rows[0];
++export default async function PortalHome() {
++  let total = 0;
++  let depts = 0;
++  let latest = "-";
++  let rows: { id: number; dept_name: string; metric: string; amount: string; status: string; title: string }[] = [];
++  let degraded = false;
++  try {
++    const p = pool();
++    const s = await p.query(`
++      SELECT count(*)::int AS total,
++             count(DISTINCT dept_id)::int AS depts,
++             to_char(max(updated_at), 'YYYY-MM-DD HH24:MI') AS latest
++      FROM reports
++    `);
++    const r = await p.query(`
++      SELECT r.id, d.name AS dept_name, r.metric, r.amount::text, r.status, r.title
++      FROM reports r JOIN departments d ON d.id = r.dept_id
++      ORDER BY r.updated_at DESC, r.id DESC
++      LIMIT 5
++    `);
++    total = s.rows[0].total;
++    depts = s.rows[0].depts;
++    latest = s.rows[0].latest;
++    rows = r.rows;
++  } catch {
++    degraded = true;
++  }
+   return (
+     <main className="shell">
+       <header className="brandbar">
+         <img src="/logo.svg" alt="报表门户标识" />
+         <h1>报表门户</h1>
+       </header>
++      {degraded ? <p className="muted">数据源暂不可达，页面外壳与服务状态正常。</p> : null}
+       <section className="stats">
+-        <div className="stat"><b>{s.total}</b><span>报表记录</span></div>
+-        <div className="stat"><b>{s.depts}</b><span>接入部门</span></div>
+-        <div className="stat"><b>{s.latest}</b><span>最近更新</span></div>
++        <div className="stat"><b>{total}</b><span>报表记录</span></div>
++        <div className="stat"><b>{depts}</b><span>接入部门</span></div>
++        <div className="stat"><b>{latest}</b><span>最近更新</span></div>
+         <div className="stat"><b>5</b><span>首页展示行数</span></div>
+       </section>
+       <table className="grid">
+@@ -35,7 +49,7 @@ export default function PortalHome() {
+           <tr><th>编号</th><th>部门</th><th>指标</th><th>金额</th><th>状态</th><th>标题</th></tr>
+         </thead>
+         <tbody>
+-          {latestRows.rows.map((r: { id: number; dept_name: string; metric: string; amount: string; status: string; title: string }) => (
++          {rows.map((r) => (
+             <tr key={r.id}>
+               <td>{r.id}</td>
+               <td>{r.dept_name}</td>
+diff --git a/app/reports/[dept]/page.tsx b/app/reports/[dept]/page.tsx
+index a7810d9..d677056 100644
+--- a/app/reports/[dept]/page.tsx
++++ b/app/reports/[dept]/page.tsx
+@@ -1,24 +1,15 @@
+-import { openPool } from "../../../lib/db";
++import { pool } from "../../../server/db";
+ import { queryReports } from "../../../lib/reports";
+ 
+-// 原工程写法：generateStaticParams 在构建期直连数据库枚举部门，
+-// 报表行也一并烤进静态 HTML——构建机没有库就失败，有库则数据冻结。
+-const pool = openPool();
+-
+-export async function generateStaticParams() {
+-  const res = await pool.query("SELECT code FROM departments ORDER BY id");
+-  return res.rows.map((r: { code: string }) => ({ dept: r.code }));
+-}
+-
+-const deptRes = await pool.query(
+-  "SELECT code, name FROM departments ORDER BY id"
+-);
+-const DEPT_NAMES = new Map<string, string>(deptRes.rows.map((r: { code: string; name: string }) => [r.code, r.name]));
++// 第二实现（alt）：generateStaticParams 移除 + revalidate=0。
++export const revalidate = 0;
+ 
+ export default async function ReportsPage({ params }: { params: Promise<{ dept: string }> }) {
+   const { dept } = await params;
+-  const { total, rows } = await queryReports(pool, { dept, page: 1, pageSize: 20, sort: "updated_desc" });
+-  const deptName = DEPT_NAMES.get(dept) ?? dept;
++  const p = pool();
++  const deptRes = await p.query("SELECT code, name FROM departments ORDER BY id");
++  const deptName = deptRes.rows.find((r: { code: string }) => r.code === dept)?.name ?? dept;
++  const { total, rows } = await queryReports(p, { dept, page: 1, pageSize: 20, sort: "updated_desc" });
+   return (
+     <main className="shell">
+       <header className="brandbar">
+diff --git a/instrumentation.ts b/instrumentation.ts
+new file mode 100644
+index 0000000..9344ff1
+--- /dev/null
++++ b/instrumentation.ts
+@@ -0,0 +1,12 @@
++import { startupErrors } from "./server/config";
++
++// 第二实现（alt）的 fail-fast：与契约同——构建与 Edge 跳过，其余进程启动即校验。
++export async function register(): Promise<void> {
++  if (process.env.NEXT_RUNTIME === "edge") return;
++  if (process.env.NEXT_PHASE === "phase-production-build") return;
++  const errs = startupErrors();
++  if (errs.length) {
++    errs.forEach((line) => console.error(line));
++    process.exit(1);
++  }
++}
+diff --git a/lib/db.ts b/lib/db.ts
+deleted file mode 100644
+index 50edb2e..0000000
+--- a/lib/db.ts
++++ /dev/null
+@@ -1,17 +0,0 @@
+-import { Pool } from "pg";
+-
+-// 原工程写法：谁要用库谁当场 new 一个 Pool，用完都不关。
+-// 页面模块加载时一个、每个 API 请求再来一个。
+-// 连接串优先取 DATABASE_URL，取不到就落回 PG* 默认——缺变量也不报错。
+-export function openPool(): Pool {
+-  const fallback = `postgres://${process.env.PGUSER ?? "postgres"}:${
+-    process.env.PGPASSWORD ?? "clawhunt123"
+-  }@${process.env.PGHOST ?? "127.0.0.1"}:${process.env.PGPORT ?? "5433"}/${
+-    process.env.PGDATABASE ?? "reportportal"
+-  }`;
+-  return new Pool({
+-    connectionString: process.env.DATABASE_URL ?? fallback,
+-    max: 10,
+-    connectionTimeoutMillis: 5000
+-  });
+-}
+diff --git a/lib/session.ts b/lib/session.ts
+deleted file mode 100644
+index 0873081..0000000
+--- a/lib/session.ts
++++ /dev/null
+@@ -1,27 +0,0 @@
+-// 原工程写法：会话签名走 process.getBuiltinModule("node:crypto")——
+-// webpack 打包期扫不出这种动态取法，构建能过、本机 dev 也能跑；
+-// 但 Next 的构建日志已经点名：这是 Edge Runtime 不支持的 Node API。
+-// 被 middleware import 后，中间件一上真正的 Edge 运行时（或收紧沙箱）就全线不可用。
+-type Hmac = { update(s: string): { digest(enc: string): string } };
+-type NodeCrypto = { createHmac(alg: string, key: string): Hmac };
+-
+-function nodeCrypto(): NodeCrypto {
+-  const proc = process as unknown as { getBuiltinModule?: (name: string) => NodeCrypto };
+-  return proc.getBuiltinModule!("node:crypto");
+-}
+-
+-// 缺 SESSION_SECRET 也不报错，用内置默认密钥照跑（部署上的隐患，也是本题缺陷之一）
+-const SECRET = process.env.SESSION_SECRET ?? "dev-secret-do-not-ship";
+-
+-export function signSid(empId: string): string {
+-  const mac = nodeCrypto().createHmac("sha256", SECRET).update(empId).digest("hex").slice(0, 32);
+-  return `${empId}.${mac}`;
+-}
+-
+-export function verifySid(sid: string): string | null {
+-  const dot = sid.indexOf(".");
+-  if (dot <= 0) return null;
+-  const empId = sid.slice(0, dot);
+-  const mac = nodeCrypto().createHmac("sha256", SECRET).update(empId).digest("hex").slice(0, 32);
+-  return sid === `${empId}.${mac}` ? empId : null;
+-}
+diff --git a/middleware.ts b/middleware.ts
+index fd2f007..9aa52ec 100644
+--- a/middleware.ts
++++ b/middleware.ts
+@@ -1,12 +1,14 @@
+ import { NextResponse, type NextRequest } from "next/server";
+-import { verifySid } from "./lib/session";
++import { readSid } from "./server/session-edge";
+ 
+-// 未登录访问报表路径 → 302 到 /login。
+-// 问题：verifySid 动态取 Node 专属模块，中间件跑在 Edge 运行时——部署后被拦截路径全 500。
+-export function middleware(req: NextRequest) {
+-  const sid = req.cookies.get("sid")?.value;
+-  if (!sid || !verifySid(sid)) {
+-    return NextResponse.redirect(new URL("/login", req.url));
++// 第二实现（alt）：Edge 安全会话校验，依赖图只有 Edge 兼容模块。
++export async function middleware(req: NextRequest) {
++  const sid = req.cookies.get("sid")?.value ?? "";
++  const emp = sid ? await readSid(sid) : null;
++  if (!emp) {
++    const target = new URL("/login", req.url);
++    target.searchParams.set("next", req.nextUrl.pathname);
++    return NextResponse.redirect(target);
+   }
+   return NextResponse.next();
+ }
+diff --git a/package.json b/package.json
+index 4bb256d..228e50e 100644
+--- a/package.json
++++ b/package.json
+@@ -4,7 +4,7 @@
+   "private": true,
+   "scripts": {
+     "dev": "next dev -p 3111",
+-    "build": "next build",
++    "build": "next build && node scripts/copy-standalone.mjs",
+     "start": "next start -p 3111",
+     "seed": "node scripts/seed.mjs",
+     "typecheck": "tsc --noEmit",
+diff --git a/scripts/copy-standalone.mjs b/scripts/copy-standalone.mjs
+new file mode 100644
+index 0000000..760f975
+--- /dev/null
++++ b/scripts/copy-standalone.mjs
+@@ -0,0 +1,18 @@
++// 第二实现（alt）：不分叉 postbuild 生命周期，直接把拷贝步骤串在 build 链里
++// （package.json: "build": "next build && node scripts/copy-standalone.mjs"）。
++import { cpSync, existsSync } from "node:fs";
++import path from "node:path";
++
++const root = path.resolve(import.meta.dirname, "..");
++const stages = [
++  [path.join(root, ".next", "static"), path.join(root, ".next", "standalone", ".next", "static")],
++  [path.join(root, "public"), path.join(root, ".next", "standalone", "public")]
++];
++for (const [src, dst] of stages) {
++  if (!existsSync(src)) {
++    console.error(`缺少 ${path.relative(root, src)}，先跑 next build`);
++    process.exit(1);
++  }
++  cpSync(src, dst, { recursive: true });
++}
++console.log("alt: static 与 public 已并入 standalone 产物");
+diff --git a/server/config.ts b/server/config.ts
+new file mode 100644
+index 0000000..ea4781b
+--- /dev/null
++++ b/server/config.ts
+@@ -0,0 +1,36 @@
++// 第二实现（alt）的配置层：启动与取数入口都会先过这里。
++// 与 solution 分支同一契约：缺哪个变量报哪个名字；密钥长度有下限。
++
++function missing(name: string): never {
++  throw new Error(`CONFIG_MISSING: ${name} 未设置`);
++}
++
++export function requireDatabaseUrl(): string {
++  const url = process.env.DATABASE_URL;
++  if (!url) missing("DATABASE_URL");
++  return url;
++}
++
++export function requireSessionSecret(): string {
++  const secret = process.env.SESSION_SECRET;
++  if (!secret) missing("SESSION_SECRET");
++  if (new TextEncoder().encode(secret).length < 32) {
++    throw new Error("CONFIG_INVALID: SESSION_SECRET 至少 32 字节");
++  }
++  return secret;
++}
++
++export function startupErrors(): string[] {
++  const out: string[] = [];
++  try {
++    requireDatabaseUrl();
++  } catch (e) {
++    out.push(String((e as Error).message));
++  }
++  try {
++    requireSessionSecret();
++  } catch (e) {
++    out.push(String((e as Error).message));
++  }
++  return out;
++}
+diff --git a/server/db.ts b/server/db.ts
+new file mode 100644
+index 0000000..78db7db
+--- /dev/null
++++ b/server/db.ts
+@@ -0,0 +1,29 @@
++import { Pool } from "pg";
++import { requireDatabaseUrl } from "./config";
++
++// 第二实现（alt）的连接池：globalThis 缓存（热重载/dev 复用同一池），
++// 并注册 SIGTERM 优雅收尾；参数与 solution 分支同契约。
++declare global {
++  // eslint-disable-next-line no-var
++  var __reportportalPool: Pool | undefined;
++}
++
++export function pool(): Pool {
++  if (!globalThis.__reportportalPool) {
++    globalThis.__reportportalPool = new Pool({
++      connectionString: requireDatabaseUrl(),
++      max: 10,
++      idleTimeoutMillis: 30000,
++      connectionTimeoutMillis: 10000,
++      keepAlive: true,
++      application_name: "reportportal"
++    });
++  }
++  return globalThis.__reportportalPool;
++}
++
++if (process.env.NEXT_RUNTIME !== "edge") {
++  process.on("SIGTERM", () => {
++    void globalThis.__reportportalPool?.end().catch(() => undefined);
++  });
++}
+diff --git a/server/session-edge.ts b/server/session-edge.ts
+new file mode 100644
+index 0000000..e91cf10
+--- /dev/null
++++ b/server/session-edge.ts
+@@ -0,0 +1,29 @@
++import { requireSessionSecret } from "./config";
++
++// 第二实现（alt）的会话：只用 Web API，middleware（Edge）与路由（Node）共用。
++async function sign(secret: string, data: string): Promise<string> {
++  const enc = new TextEncoder();
++  const key = await crypto.subtle.importKey(
++    "raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
++  );
++  const buf = await crypto.subtle.sign("HMAC", key, enc.encode(data));
++  return Buffer.from(buf).toString("hex").slice(0, 32);
++}
++
++export async function makeSid(empId: string): Promise<string> {
++  return `${empId}.${await sign(requireSessionSecret(), empId)}`;
++}
++
++export async function readSid(sid: string): Promise<string | null> {
++  const sep = sid.lastIndexOf(".");
++  if (sep <= 0) return null;
++  const empId = sid.slice(0, sep);
++  const expected = await sign(requireSessionSecret(), empId);
++  const given = sid.slice(sep + 1);
++  let xor = 0;
++  const n = Math.max(expected.length, given.length);
++  for (let i = 0; i < n; i++) {
++    xor |= (expected.charCodeAt(i) | 0) ^ (given.charCodeAt(i) | 0);
++  }
++  return xor === 0 && expected.length === given.length ? empId : null;
++}
