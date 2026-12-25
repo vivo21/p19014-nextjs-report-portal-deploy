@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
-import { openPool } from "../../../lib/db";
+import { db } from "../../../lib/db";
 import { queryReports, type ReportQuery } from "../../../lib/reports";
+
+export const dynamic = "force-dynamic";
 
 function parseQuery(url: URL): ReportQuery {
   const sortRaw = url.searchParams.get("sort") ?? "updated_desc";
@@ -18,7 +20,7 @@ function parseQuery(url: URL): ReportQuery {
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const pool = openPool();
+  const pool = db();
   const sleepMs = Number(url.searchParams.get("sleep_ms") ?? "0") || 0;
   if (sleepMs > 0) {
     const client = await pool.connect();

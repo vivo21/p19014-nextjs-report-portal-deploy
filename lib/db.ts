@@ -1,17 +1,19 @@
 import { Pool } from "pg";
+import { databaseUrl } from "./runtime-config";
 
-// 原工程写法：谁要用库谁当场 new 一个 Pool，用完都不关。
-// 页面模块加载时一个、每个 API 请求再来一个。
-// 连接串优先取 DATABASE_URL，取不到就落回 PG* 默认——缺变量也不报错。
-export function openPool(): Pool {
-  const fallback = `postgres://${process.env.PGUSER ?? "postgres"}:${
-    process.env.PGPASSWORD ?? "clawhunt123"
-  }@${process.env.PGHOST ?? "127.0.0.1"}:${process.env.PGPORT ?? "5433"}/${
-    process.env.PGDATABASE ?? "reportportal"
-  }`;
-  return new Pool({
-    connectionString: process.env.DATABASE_URL ?? fallback,
-    max: 10,
-    connectionTimeoutMillis: 5000
-  });
+// 全进程唯一连接池：模块级单例，参数集中治理。
+// max=10 是连接预算的硬上限；连接带 application_name 便于运维侧辨识与回收。
+let pool: Pool | undefined;
+
+export function db(): Pool {
+  if (!pool) {
+    pool = new Pool({
+      connectionString: databaseUrl(),
+      max: 10,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 10000,
+      application_name: "reportportal"
+    });
+  }
+  return pool;
 }

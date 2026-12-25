@@ -1,27 +1,31 @@
-// 原工程写法：会话签名走 process.getBuiltinModule("node:crypto")——
-// webpack 打包期扫不出这种动态取法，构建能过、本机 dev 也能跑；
-// 但 Next 的构建日志已经点名：这是 Edge Runtime 不支持的 Node API。
-// 被 middleware import 后，中间件一上真正的 Edge 运行时（或收紧沙箱）就全线不可用。
-type Hmac = { update(s: string): { digest(enc: string): string } };
-type NodeCrypto = { createHmac(alg: string, key: string): Hmac };
+import { sessionSecret } from "./runtime-config";
 
-function nodeCrypto(): NodeCrypto {
-  const proc = process as unknown as { getBuiltinModule?: (name: string) => NodeCrypto };
-  return proc.getBuiltinModule!("node:crypto");
+// 会话签名/校验只用 Web API（crypto.subtle）——middleware 在 Edge 运行时、
+// 路由在 Node 运行时，同一份代码两边都合法。
+async function hmacHex(secret: string, data: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(data));
+  return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
 }
 
-// 缺 SESSION_SECRET 也不报错，用内置默认密钥照跑（部署上的隐患，也是本题缺陷之一）
-const SECRET = process.env.SESSION_SECRET ?? "dev-secret-do-not-ship";
-
-export function signSid(empId: string): string {
-  const mac = nodeCrypto().createHmac("sha256", SECRET).update(empId).digest("hex").slice(0, 32);
-  return `${empId}.${mac}`;
+export async function signSid(empId: string): Promise<string> {
+  return `${empId}.${await hmacHex(sessionSecret(), empId)}`;
 }
 
-export function verifySid(sid: string): string | null {
+export async function verifySid(sid: string): Promise<string | null> {
   const dot = sid.indexOf(".");
   if (dot <= 0) return null;
   const empId = sid.slice(0, dot);
-  const mac = nodeCrypto().createHmac("sha256", SECRET).update(empId).digest("hex").slice(0, 32);
-  return sid === `${empId}.${mac}` ? empId : null;
+  const expected = await hmacHex(sessionSecret(), empId);
+  const provided = sid.slice(dot + 1);
+  if (provided.length !== expected.length) return null;
+  // 逐字节异或比对，避免早退泄露前缀
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) {
+    diff |= expected.charCodeAt(i) ^ provided.charCodeAt(i);
+  }
+  return diff === 0 ? empId : null;
 }

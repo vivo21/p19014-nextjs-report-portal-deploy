@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev -p 3111",
     "build": "next build",
+    "postbuild": "node scripts/stage-standalone.mjs",
     "start": "next start -p 3111",
     "seed": "node scripts/seed.mjs",
     "typecheck": "tsc --noEmit",
