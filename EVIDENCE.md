@@ -92,6 +92,15 @@ ba80bf4 run.sh         170ee34 static.test.ts
 git ls-files --eol | grep -v lf                              # 0 命中（全部 LF）
 ```
 
+## 6b. 完整性清单
+
+`MANIFEST.sha256`：main 分支全部受版本控制文件（除清单本身，50 项）的 SHA-256，
+按 git 存储内容计算。核对方法（全新 checkout 上，`eol=lf` 归一后）：
+
+```bash
+sha256sum -c MANIFEST.sha256   # 应全部 OK
+```
+
 ## 7. 分支头（写稿时刻；最终 HEAD 以 `git branch -v` 为准）
 
 ```
