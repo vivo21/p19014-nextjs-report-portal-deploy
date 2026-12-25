@@ -1,19 +1,15 @@
 import { Pool } from "pg";
 import { databaseUrl } from "./runtime-config";
 
-// 全进程唯一连接池：模块级单例，参数集中治理。
-// max=10 是连接预算的硬上限；连接带 application_name 便于运维侧辨识与回收。
-let pool: Pool | undefined;
-
+// evade-3：把「参数要配齐」抄全了——max、application_name、空闲超时都在。
+// 但 db() 仍是每次调用新建一个池：请求各自持有自己的池，旧池没人 end，
+// 连接只能等 idleTimeoutMillis 到点才回收。并发峰值与稳态占用都不受 max 约束。
 export function db(): Pool {
-  if (!pool) {
-    pool = new Pool({
-      connectionString: databaseUrl(),
-      max: 10,
-      idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 10000,
-      application_name: "reportportal"
-    });
-  }
-  return pool;
+  return new Pool({
+    connectionString: databaseUrl(),
+    max: 10,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 10000,
+    application_name: "reportportal"
+  });
 }
