@@ -1,0 +1,6 @@
+   ▲ Next.js 15.5.31
+   - Local:        http://localhost:3148
+   - Network:      http://0.0.0.0:3148
+
+ ✓ Starting...
+CONFIG_MISSING: DATABASE_URL 未设置
