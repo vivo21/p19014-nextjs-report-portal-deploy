@@ -3,6 +3,11 @@ import { db } from "../lib/db";
 // 报表是活数据：强制请求期渲染，构建期不取数、结果不进 Full Route Cache。
 export const dynamic = "force-dynamic";
 
+// evade-1：把 generateStaticParams 删了，却加了个模块级「启动预热」——
+// 模块顶层在构建期页面收集时同样执行，构建机照样被要求连库。
+const bootWarm = await db().query("SELECT count(*)::int AS n FROM reports");
+void bootWarm;
+
 interface Summary {
   total: number;
   depts: number;
