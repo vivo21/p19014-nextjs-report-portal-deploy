@@ -253,6 +253,140 @@ export default async function setup({ provide }: { provide: (key: string, value:
     ds.p6_named = -1;
   }
 
+  // —— 8b. 既有功能与数据契约取证（正确性断言用，不新增用例） ——
+  // 只测状态码挡不住「路由还在但数据被掏空」的实现；期望值一律从库里现算，
+  // 不抄参考解代码里的常量。
+  if (runnable) {
+    const base = `http://127.0.0.1:${S_PORT}`;
+    const cookieSid = await signSidWeb(SESSION_SECRET, "E1001");
+    const hdr = { cookie: `sid=${cookieSid}` };
+    const apiGet = async (q: string) => {
+      const r = await httpGet(`${base}/api/reports${q}`, hdr);
+      let j: { total?: unknown; rows?: unknown } | null = null;
+      try {
+        j = JSON.parse(r.body);
+      } catch {
+        // 非 JSON 留 null，交给断言判红
+      }
+      return { status: r.status, json: j, body: r.body };
+    };
+    const rowsOf = (j: { rows?: unknown } | null): Record<string, unknown>[] =>
+      j && Array.isArray(j.rows) ? (j.rows as Record<string, unknown>[]) : [];
+    const totalOf = (j: { total?: unknown } | null): number => Number(j?.total);
+
+    const countDb = async (sql: string): Promise<number> => {
+      const rows = (await reportDbQuery(sql)) as { n: number }[];
+      return Number(rows[0]?.n ?? -1);
+    };
+    const opsTotal = await countDb(
+      "SELECT count(*)::int AS n FROM reports r JOIN departments d ON d.id = r.dept_id WHERE d.code = 'ops'"
+    );
+    const qTotal = await countDb(
+      "SELECT count(*)::int AS n FROM reports r JOIN departments d ON d.id = r.dept_id WHERE d.code = 'ops' AND (r.title ILIKE '%营收%' OR r.metric ILIKE '%营收%')"
+    );
+    const topRows = (await reportDbQuery(
+      "SELECT r.id FROM reports r JOIN departments d ON d.id = r.dept_id WHERE d.code = 'ops' ORDER BY r.updated_at DESC, r.id DESC LIMIT 1"
+    )) as { id: number }[];
+    const topOpsId = Number(topRows[0]?.id ?? -1);
+
+    const page1 = await apiGet("?dept=ops&page=1&page_size=5");
+    const page1Rows = rowsOf(page1.json);
+    const page2 = await apiGet("?dept=ops&page=2&page_size=5");
+    const page2Rows = rowsOf(page2.json);
+    const qRes = await apiGet(`?dept=ops&q=${encodeURIComponent("营收")}&page=1&page_size=100`);
+    const qRows = rowsOf(qRes.json);
+    const amt = await apiGet("?dept=ops&sort=amount_desc&page=1&page_size=10");
+    const qty = await apiGet("?dept=ops&sort=qty_asc&page=1&page_size=10");
+    const badd = await apiGet("?dept=not-a-dept&page=1&page_size=5");
+    const csv = await httpGet(`${base}/api/reports/export?dept=ops`, hdr);
+    const csvLines = csv.body.split("\n");
+
+    ds.contract = {
+      expected: { opsTotal, qTotal, topOpsId },
+      opsPage1: {
+        status: page1.status,
+        total: totalOf(page1.json),
+        rowsLen: page1Rows.length,
+        depts: [...new Set(page1Rows.map((r) => String(r.dept)))],
+        ids: page1Rows.map((r) => Number(r.id))
+      },
+      opsPage2Ids: page2Rows.map((r) => Number(r.id)),
+      q: {
+        status: qRes.status,
+        total: totalOf(qRes.json),
+        rowsLen: qRows.length,
+        allMatch: qRows.every((r) => String(r.title).includes("营收") || String(r.metric).includes("营收"))
+      },
+      sortAmountDesc: amt.status === 200 ? rowsOf(amt.json).map((r) => Number(r.amount)) : [],
+      sortQtyAsc: qty.status === 200 ? rowsOf(qty.json).map((r) => Number(r.qty)) : [],
+      unknownDept: { status: badd.status, total: totalOf(badd.json), rowsLen: rowsOf(badd.json).length },
+      export: {
+        status: csv.status,
+        contentType: csv.headers["content-type"] ?? "",
+        xTotal: csv.headers["x-report-total"] ?? "",
+        header: csvLines[0] ?? "",
+        dataLines: csvLines.length - 1,
+        allOps: csvLines.slice(1).every((ln) => ln.split(",")[1] === "ops")
+      }
+    };
+
+    // 登录成功/失败三条路径 + 部门页内容必须来自数据库（最末一条 ops 行 id 应出现在表格里）
+    const login = async (emp: string) => {
+      const res = await fetch(`${base}/api/auth/login`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ emp_id: emp }),
+        redirect: "manual"
+      });
+      return { status: res.status, setCookie: res.headers.get("set-cookie") ?? "" };
+    };
+    const okLogin = await login("E1001");
+    const sidCookie = okLogin.setCookie.split(";")[0];
+    const deptPage = okLogin.status === 200 && okLogin.setCookie.includes("sid=")
+      ? await httpGet(`${base}/reports/ops`, { cookie: sidCookie })
+      : { status: 0, body: "" };
+    ds.h5 = {
+      loginStatus: okLogin.status,
+      hasSidCookie: okLogin.setCookie.includes("sid="),
+      pageStatus: deptPage.status,
+      pageHasDeptName: deptPage.body.includes("运营部"),
+      pageHasTopRow: topOpsId > 0 && deptPage.body.includes(`>${topOpsId}<`),
+      badFormatStatus: (await login("bad")).status,
+      unknownEmpStatus: (await login("E9999")).status
+    };
+
+    // 未登录访问报表页与报表 API 都必须被 middleware 挡到 /login
+    const uPage = await httpGet(`${base}/reports/ops`);
+    const uApi = await httpGet(`${base}/api/reports?dept=ops`);
+    ds.h4 = {
+      pageStatus: uPage.status,
+      pageLocation: uPage.headers["location"] ?? "",
+      apiStatus: uApi.status,
+      apiLocation: uApi.headers["location"] ?? ""
+    };
+  } else {
+    ds.contract = {
+      expected: { opsTotal: -1, qTotal: -1, topOpsId: -1 },
+      opsPage1: { status: 0, total: -1, rowsLen: 0, depts: [], ids: [] },
+      opsPage2Ids: [],
+      q: { status: 0, total: -1, rowsLen: 0, allMatch: false },
+      sortAmountDesc: [],
+      sortQtyAsc: [],
+      unknownDept: { status: 0, total: -1, rowsLen: 0 },
+      export: { status: 0, contentType: "", xTotal: "", header: "", dataLines: 0, allOps: false }
+    };
+    ds.h5 = {
+      loginStatus: 0,
+      hasSidCookie: false,
+      pageStatus: 0,
+      pageHasDeptName: false,
+      pageHasTopRow: false,
+      badFormatStatus: 0,
+      unknownEmpStatus: 0
+    };
+    ds.h4 = { pageStatus: 0, pageLocation: "", apiStatus: 0, apiLocation: "" };
+  }
+
   // —— 9. h2：库不可达时 healthz 必须 503 报 db ——
   if (runnable) {
     const h2 = new ServerProc(H2_PORT, [".next/standalone/server.js"],
