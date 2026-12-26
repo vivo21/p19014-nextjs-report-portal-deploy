@@ -1,0 +1,37 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/ClawHunt/tmp/p19014_fix_1226/runs/alt-patch[39m
+
+ [32m✓[39m verifier/pool.test.ts[2m > [22mp1 50 并发报表请求全部 200，且过滤/搜索/排序/分页/CSV 数据契约保持正确
+ [32m✓[39m verifier/pool.test.ts[2m > [22mp2 50 并发期间 reportportal 库的连接峰值不超过 12
+ [32m✓[39m verifier/pool.test.ts[2m > [22mp3 并发退去 2.5s 后连接回落到 10 以内（连接归还池而非泄漏）
+ [32m✓[39m verifier/pool.test.ts[2m > [22mp4 5 个慢查询并发时快查询不被饿死（全部 200 且最快批次小于 1200ms）
+ [32m✓[39m verifier/pool.test.ts[2m > [22mp5 20 个顺序请求后（静置 1.5s）连接数仍不超过 10（禁止请求内新建池）
+ [32m✓[39m verifier/pool.test.ts[2m > [22mp6 连接带 reportportal 的 application_name（运维可辨识与治理）
+ [32m✓[39m verifier/health.test.ts[2m > [22mh1 /api/healthz 返回 200，db=up 且带数据库版本
+ [32m✓[39m verifier/health.test.ts[2m > [22mh2 库不可达时 healthz 返回 503 并报告 db 状态
+ [32m✓[39m verifier/health.test.ts[2m > [22mh3 middleware 依赖图不含 Node 专属取法，构建日志无 Edge Runtime 警告
+ [32m✓[39m verifier/health.test.ts[2m > [22mh4 未登录访问 /reports/ops 与 /api/reports 均被重定向到 /login
+ [32m✓[39m verifier/health.test.ts[2m > [22mh5 合法工号登录后 /reports/ops 返回 200 并渲染库内真实数据；登录失败路径返回 400/401
+ [32m✓[39m verifier/health.test.ts[2m > [22mh6 SESSION_SECRET 短于 32 字节时启动即崩并报出变量名
+ [32m✓[39m verifier/static.test.ts[2m > [22ms1 首屏 HTML 引用的每个 CSS/JS 子资源都能取到（200）[33m 377[2mms[22m[39m
+ [32m✓[39m verifier/static.test.ts[2m > [22ms2 standalone 下 CSS 返回 200 且内容大于 1KB
+ [32m✓[39m verifier/static.test.ts[2m > [22ms3 standalone 下 JS chunk 返回 200 且内容大于 1KB
+ [32m✓[39m verifier/static.test.ts[2m > [22ms4 public 静态文件（logo.svg）在 standalone 产物内返回 200
+ [32m✓[39m verifier/static.test.ts[2m > [22ms5 部署后新入库的报表行能出现在首屏（禁止把数据烤死在构建期）
+ [32m✓[39m verifier/build.test.ts[2m > [22mb1 构建机不设 DATABASE_URL，npm run build 退出码为 0
+ [32m✓[39m verifier/build.test.ts[2m > [22mb2 构建产物完备：standalone server.js 与 .next/static 目录都在
+ [32m✓[39m verifier/build.test.ts[2m > [22mb3 设了 DATABASE_URL 的构建也不触库（观察哨连接数=0）
+ [32m✓[39m verifier/build.test.ts[2m > [22mb4 正常环境（有库有密钥）npm run build 退出码为 0
+ [32m✓[39m verifier/build.test.ts[2m > [22mb5 缺 SESSION_SECRET 时 standalone 启动即崩并报出变量名
+ [32m✓[39m verifier/deploy.test.ts[2m > [22md1 npm run start 路径下首屏包含构建后注入的哨兵行（请求期渲染）
+ [32m✓[39m verifier/deploy.test.ts[2m > [22md2 standalone 缺 DATABASE_URL 启动即崩并报出变量名（不许带病静默跑）
+ [32m✓[39m verifier/deploy.test.ts[2m > [22md3 构建产出 standalone server.js
+ [32m✓[39m verifier/deploy.test.ts[2m > [22md4 standalone 产物包含 public 资源（logo.svg）
+ [32m✓[39m verifier/deploy.test.ts[2m > [22md5 standalone 产物包含 .next/static 下的 CSS chunk
+
+[2m Test Files [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+[2m      Tests [22m [1m[32m27 passed[39m[22m[90m (27)[39m
+[2m   Start at [22m 10:37:49
+[2m   Duration [22m 153.95s[2m (transform 134ms, setup 0ms, collect 168ms, tests 495ms, environment 1ms, prepare 521ms)[22m
+

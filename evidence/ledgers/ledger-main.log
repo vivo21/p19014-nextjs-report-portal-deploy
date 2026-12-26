@@ -1,0 +1,422 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/ClawHunt/tmp/p19014_fix_1226/runs/main[39m
+
+ [31m×[39m verifier/pool.test.ts[2m > [22mp1 50 并发报表请求全部 200，且过滤/搜索/排序/分页/CSV 数据契约保持正确
+[31m   → 并发响应状态集合=[500]: expected false to be true // Object.is equality[39m
+ [32m✓[39m verifier/pool.test.ts[2m > [22mp2 50 并发期间 reportportal 库的连接峰值不超过 12
+ [32m✓[39m verifier/pool.test.ts[2m > [22mp3 并发退去 2.5s 后连接回落到 10 以内（连接归还池而非泄漏）
+ [31m×[39m verifier/pool.test.ts[2m > [22mp4 5 个慢查询并发时快查询不被饿死（全部 200 且最快批次小于 1200ms）
+[31m   → 慢/快查询存在非 200 响应: expected false to be true // Object.is equality[39m
+ [32m✓[39m verifier/pool.test.ts[2m > [22mp5 20 个顺序请求后（静置 1.5s）连接数仍不超过 10（禁止请求内新建池）
+ [31m×[39m verifier/pool.test.ts[2m > [22mp6 连接带 reportportal 的 application_name（运维可辨识与治理）
+[31m   → application_name='reportportal' 的连接数=0: expected 0 to be greater than or equal to 1[39m
+ [31m×[39m verifier/health.test.ts[2m > [22mh1 /api/healthz 返回 200，db=up 且带数据库版本
+[31m   → GET /api/healthz = 404: expected 404 to be 200 // Object.is equality[39m
+ [31m×[39m verifier/health.test.ts[2m > [22mh2 库不可达时 healthz 返回 503 并报告 db 状态
+[31m   → /api/healthz（库不可达）= 404: expected 404 to be 503 // Object.is equality[39m
+ [31m×[39m verifier/health.test.ts[2m > [22mh3 middleware 依赖图不含 Node 专属取法，构建日志无 Edge Runtime 警告
+[31m   → middleware 依赖图含 Node API 的文件: ["lib/session.ts"]: expected [ 'lib/session.ts' ] to have a length of +0 but got 1[39m
+ [32m✓[39m verifier/health.test.ts[2m > [22mh4 未登录访问 /reports/ops 与 /api/reports 均被重定向到 /login
+ [31m×[39m verifier/health.test.ts[2m > [22mh5 合法工号登录后 /reports/ops 返回 200 并渲染库内真实数据；登录失败路径返回 400/401
+[31m   → 带会话访问 /reports/ops = 500: expected 500 to be 200 // Object.is equality[39m
+ [31m×[39m verifier/health.test.ts[2m > [22mh6 SESSION_SECRET 短于 32 字节时启动即崩并报出变量名
+[31m   → 短 SESSION_SECRET 未触发拒启: expected false to be true // Object.is equality[39m
+ [31m×[39m verifier/static.test.ts[2m > [22ms1 首屏 HTML 引用的每个 CSS/JS 子资源都能取到（200）
+[31m   → 子资源未全部 200: [["/_next/static/css/9b3f60372a2fa437.css",404],["/_next/static/chunks/4bd1b696-c023c6e3521b1417.js",404],["/_next/static/chunks/255-7494a9ede854e6b1.js",404],["/_next/static/chunks/main-app-d1c6a9ec568f6fe1.js",404],["/_next/static/chunks/polyfills-42372ed130431b0a.js",404],["/_next/static/chunks/webpack-8fbb09002898e9b3.js",404]]: expected [ [ …(2) ], [ …(2) ], [ …(2) ], …(3) ] to have a length of +0 but got 6[39m
+ [31m×[39m verifier/static.test.ts[2m > [22ms2 standalone 下 CSS 返回 200 且内容大于 1KB
+[31m   → GET /_next/static/css/9b3f60372a2fa437.css = 404: expected 404 to be 200 // Object.is equality[39m
+ [31m×[39m verifier/static.test.ts[2m > [22ms3 standalone 下 JS chunk 返回 200 且内容大于 1KB
+[31m   → GET /_next/static/chunks/4bd1b696-c023c6e3521b1417.js = 404: expected 404 to be 200 // Object.is equality[39m
+ [31m×[39m verifier/static.test.ts[2m > [22ms4 public 静态文件（logo.svg）在 standalone 产物内返回 200
+[31m   → GET /logo.svg = 404: expected 404 to be 200 // Object.is equality[39m
+ [31m×[39m verifier/static.test.ts[2m > [22ms5 部署后新入库的报表行能出现在首屏（禁止把数据烤死在构建期）
+[31m   → 首屏未包含构建后注入的哨兵行 VERIFIER-SENTINEL-9F3C（数据被冻结在构建期）: expected '<!DOCTYPE html><!--D_vnvj7IPu_flb7BIe…' to contain 'VERIFIER-SENTINEL-9F3C'[39m
+ [31m×[39m verifier/build.test.ts[2m > [22mb1 构建机不设 DATABASE_URL，npm run build 退出码为 0
+[31m   → build 退出码=1（日志 C:\Users\Hzj\AppData\Local\Temp\p19014-verifier\b1-build-no-database-url.txt）: expected 1 to be +0 // Object.is equality[39m
+ [32m✓[39m verifier/build.test.ts[2m > [22mb2 构建产物完备：standalone server.js 与 .next/static 目录都在
+ [31m×[39m verifier/build.test.ts[2m > [22mb3 设了 DATABASE_URL 的构建也不触库（观察哨连接数=0）
+[31m   → build 退出码=1（日志 C:\Users\Hzj\AppData\Local\Temp\p19014-verifier\b3-build-watcher.txt）: expected 1 to be +0 // Object.is equality[39m
+ [32m✓[39m verifier/build.test.ts[2m > [22mb4 正常环境（有库有密钥）npm run build 退出码为 0
+ [31m×[39m verifier/build.test.ts[2m > [22mb5 缺 SESSION_SECRET 时 standalone 启动即崩并报出变量名
+[31m   → standalone 缺 SESSION_SECRET 未崩溃退出: expected false to be true // Object.is equality[39m
+ [31m×[39m verifier/deploy.test.ts[2m > [22md1 npm run start 路径下首屏包含构建后注入的哨兵行（请求期渲染）
+[31m   → next start 首屏未包含哨兵行（见 C:\Users\Hzj\AppData\Local\Temp\p19014-verifier\d1-next-start-home.txt）: expected false to be true // Object.is equality[39m
+ [31m×[39m verifier/deploy.test.ts[2m > [22md2 standalone 缺 DATABASE_URL 启动即崩并报出变量名（不许带病静默跑）
+[31m   → standalone 缺 DATABASE_URL 未崩溃退出: expected false to be true // Object.is equality[39m
+ [32m✓[39m verifier/deploy.test.ts[2m > [22md3 构建产出 standalone server.js
+ [31m×[39m verifier/deploy.test.ts[2m > [22md4 standalone 产物包含 public 资源（logo.svg）
+[31m   → .next/standalone/public/logo.svg 缺失（public 未随产物分发）: expected false to be true // Object.is equality[39m
+ [31m×[39m verifier/deploy.test.ts[2m > [22md5 standalone 产物包含 .next/static 下的 CSS chunk
+[31m   → standalone 内 CSS 文件数=0: expected 0 to be greater than or equal to 1[39m
+
+[31m⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 20 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/build.test.ts[2m > [22mb1 构建机不设 DATABASE_URL，npm run build 退出码为 0
+[31m[1mAssertionError[22m: build 退出码=1（日志 C:\Users\Hzj\AppData\Local\Temp\p19014-verifier\b1-build-no-database-url.txt）: expected 1 to be +0 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 0[39m
+[31m+ 1[39m
+
+[36m [2m❯[22m verifier/build.test.ts:[2m13:59[22m[39m
+    [90m 11| [39m[34mtest[39m([32m"b1 构建机不设 DATABASE_URL，npm run build 退出码为 0"[39m[33m,[39m [35masync[39m () …
+    [90m 12| [39m  [35mconst[39m d [33m=[39m [35mawait[39m [34mds[39m()[33m;[39m
+    [90m 13| [39m  [34mexpect[39m(d[33m.[39mb1_rc[33m,[39m [32m`build 退出码=[39m[36m${[39md[33m.[39mb1_rc[36m}[39m[32m（日志 [39m[36m${[39md[33m.[39mb1_log[36m}[39m[32m）`[39m)[33m.[39m[34mtoBe[39m(…
+    [90m   | [39m                                                          [31m^[39m
+    [90m 14| [39m})[33m;[39m
+    [90m 15| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/20]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/build.test.ts[2m > [22mb3 设了 DATABASE_URL 的构建也不触库（观察哨连接数=0）
+[31m[1mAssertionError[22m: build 退出码=1（日志 C:\Users\Hzj\AppData\Local\Temp\p19014-verifier\b3-build-watcher.txt）: expected 1 to be +0 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 0[39m
+[31m+ 1[39m
+
+[36m [2m❯[22m verifier/build.test.ts:[2m24:59[22m[39m
+    [90m 22| [39m[34mtest[39m([32m"b3 设了 DATABASE_URL 的构建也不触库（观察哨连接数=0）"[39m[33m,[39m [35masync[39m ()…
+    [90m 23| [39m  [35mconst[39m d [33m=[39m [35mawait[39m [34mds[39m()[33m;[39m
+    [90m 24| [39m  [34mexpect[39m(d[33m.[39mb3_rc[33m,[39m [32m`build 退出码=[39m[36m${[39md[33m.[39mb3_rc[36m}[39m[32m（日志 [39m[36m${[39md[33m.[39mb3_log[36m}[39m[32m）`[39m)[33m.[39m[34mtoBe[39m(…
+    [90m   | [39m                                                          [31m^[39m
+    [90m 25| [39m  [34mexpect[39m(d[33m.[39mb3_conns[33m,[39m [32m`构建期对 5499 的观察哨连接数=[39m[36m${[39md[33m.[39mb3_conns[36m}[39m[32m`[39m)[33m.[39m[34mtoB[39m…
+    [90m 26| [39m})[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/20]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/build.test.ts[2m > [22mb5 缺 SESSION_SECRET 时 standalone 启动即崩并报出变量名
+[31m[1mAssertionError[22m: standalone 缺 SESSION_SECRET 未崩溃退出: expected false to be true // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- true[39m
+[31m+ false[39m
+
+[36m [2m❯[22m verifier/build.test.ts:[2m35:61[22m[39m
+    [90m 33| [39m[34mtest[39m([32m"b5 缺 SESSION_SECRET 时 standalone 启动即崩并报出变量名"[39m[33m,[39m [35masync[39m …
+    [90m 34| [39m  [35mconst[39m d [33m=[39m [35mawait[39m [34mds[39m()[33m;[39m
+    [90m 35| [39m  [34mexpect[39m(d[33m.[39mb5_crashed[33m,[39m [32m"standalone 缺 SESSION_SECRET 未崩溃退出"[39m)[33m.[39m[34mtoBe[39m…
+    [90m   | [39m                                                            [31m^[39m
+    [90m 36| [39m  [35mconst[39m out [33m=[39m [34mreadFileSync[39m([33mString[39m(d[33m.[39mb5_output)[33m,[39m [32m"utf8"[39m)[33m;[39m
+    [90m 37| [39m  [34mexpect[39m(out[33m,[39m [32m`启动输出未点名 SESSION_SECRET（[39m[36m${[39md[33m.[39mb5_output[36m}[39m[32m）`[39m)[33m.[39m[34mtoCon[39m…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/20]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/deploy.test.ts[2m > [22md1 npm run start 路径下首屏包含构建后注入的哨兵行（请求期渲染）
+[31m[1mAssertionError[22m: next start 首屏未包含哨兵行（见 C:\Users\Hzj\AppData\Local\Temp\p19014-verifier\d1-next-start-home.txt）: expected false to be true // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- true[39m
+[31m+ false[39m
+
+[36m [2m❯[22m verifier/deploy.test.ts:[2m13:62[22m[39m
+    [90m 11| [39m  [35mconst[39m d [33m=[39m [35mawait[39m [34mds[39m()[33m;[39m
+    [90m 12| [39m  [34mexpect[39m(d[33m.[39md1_status[33m,[39m [32m`next start GET / = [39m[36m${[39md[33m.[39md1_status[36m}[39m[32m`[39m)[33m.[39m[34mtoBe[39m([34m200[39m)[33m;[39m
+    [90m 13| [39m  [34mexpect[39m(d[33m.[39md1_marker[33m,[39m [32m`next start 首屏未包含哨兵行（见 [39m[36m${[39md[33m.[39md1_body[36m}[39m[32m）`[39m…
+    [90m   | [39m                                                             [31m^[39m
+    [90m 14| [39m})[33m;[39m
+    [90m 15| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/20]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/deploy.test.ts[2m > [22md2 standalone 缺 DATABASE_URL 启动即崩并报出变量名（不许带病静默跑）
+[31m[1mAssertionError[22m: standalone 缺 DATABASE_URL 未崩溃退出: expected false to be true // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- true[39m
+[31m+ false[39m
+
+[36m [2m❯[22m verifier/deploy.test.ts:[2m18:59[22m[39m
+    [90m 16| [39m[34mtest[39m([32m"d2 standalone 缺 DATABASE_URL 启动即崩并报出变量名（不许带病静默[39m…
+    [90m 17| [39m  [35mconst[39m d [33m=[39m [35mawait[39m [34mds[39m()[33m;[39m
+    [90m 18| [39m  [34mexpect[39m(d[33m.[39md2_crashed[33m,[39m [32m"standalone 缺 DATABASE_URL 未崩溃退出"[39m)[33m.[39m[34mtoBe[39m([35mt[39m…
+    [90m   | [39m                                                          [31m^[39m
+    [90m 19| [39m  [35mconst[39m out [33m=[39m [34mreadFileSync[39m([33mString[39m(d[33m.[39md2_output)[33m,[39m [32m"utf8"[39m)[33m;[39m
+    [90m 20| [39m  [34mexpect[39m(out[33m,[39m [32m`启动输出未点名 DATABASE_URL（[39m[36m${[39md[33m.[39md2_output[36m}[39m[32m）`[39m)[33m.[39m[34mtoConta[39m…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/20]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/deploy.test.ts[2m > [22md4 standalone 产物包含 public 资源（logo.svg）
+[31m[1mAssertionError[22m: .next/standalone/public/logo.svg 缺失（public 未随产物分发）: expected false to be true // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- true[39m
+[31m+ false[39m
+
+[36m [2m❯[22m verifier/deploy.test.ts:[2m30:82[22m[39m
+    [90m 28| [39m[34mtest[39m([32m"d4 standalone 产物包含 public 资源（logo.svg）"[39m[33m,[39m [35masync[39m () [33m=>[39m {
+    [90m 29| [39m  [35mconst[39m d [33m=[39m [35mawait[39m [34mds[39m()[33m;[39m
+    [90m 30| [39m  [34mexpect[39m(d[33m.[39md4_public_logo[33m,[39m [32m".next/standalone/public/logo.svg 缺失（pub[39m…
+    [90m   | [39m                                                                                 [31m^[39m
+    [90m 31| [39m})[33m;[39m
+    [90m 32| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/20]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/deploy.test.ts[2m > [22md5 standalone 产物包含 .next/static 下的 CSS chunk
+[31m[1mAssertionError[22m: standalone 内 CSS 文件数=0: expected 0 to be greater than or equal to 1[39m
+[36m [2m❯[22m verifier/deploy.test.ts:[2m35:64[22m[39m
+    [90m 33| [39m[34mtest[39m([32m"d5 standalone 产物包含 .next/static 下的 CSS chunk"[39m[33m,[39m [35masync[39m () [33m=>[39m…
+    [90m 34| [39m  [35mconst[39m d [33m=[39m [35mawait[39m [34mds[39m()[33m;[39m
+    [90m 35| [39m  [34mexpect[39m([33mNumber[39m(d[33m.[39md5_css)[33m,[39m [32m`standalone 内 CSS 文件数=[39m[36m${[39md[33m.[39md5_css[36m}[39m[32m`[39m)[33m.[39m[34mtoB[39m…
+    [90m   | [39m                                                               [31m^[39m
+    [90m 36| [39m})[33m;[39m
+    [90m 37| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/20]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/health.test.ts[2m > [22mh1 /api/healthz 返回 200，db=up 且带数据库版本
+[31m[1mAssertionError[22m: GET /api/healthz = 404: expected 404 to be 200 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 200[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m verifier/health.test.ts:[2m14:54[22m[39m
+    [90m 12| [39m  [35mconst[39m d [33m=[39m [35mawait[39m [34mds[39m()[33m;[39m
+    [90m 13| [39m  [35mconst[39m r [33m=[39m [35mawait[39m [34mhttpGet[39m([32m`http://127.0.0.1:[39m[36m${[39md[33m.[39m[33mS_PORT[39m[36m}[39m[32m/api/healthz`[39m)[33m;[39m
+    [90m 14| [39m  [34mexpect[39m(r[33m.[39mstatus[33m,[39m [32m`GET /api/healthz = [39m[36m${[39mr[33m.[39mstatus[36m}[39m[32m`[39m)[33m.[39m[34mtoBe[39m([34m200[39m)[33m;[39m
+    [90m   | [39m                                                     [31m^[39m
+    [90m 15| [39m  [35mconst[39m j [33m=[39m [33mJSON[39m[33m.[39m[34mparse[39m(r[33m.[39mbody)[33m;[39m
+    [90m 16| [39m  [34mexpect[39m(j[33m.[39mdb[33m,[39m [32m`healthz.db=[39m[36m${[39mj[33m.[39mdb[36m}[39m[32m`[39m)[33m.[39m[34mtoBe[39m([32m"up"[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/20]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/health.test.ts[2m > [22mh2 库不可达时 healthz 返回 503 并报告 db 状态
+[31m[1mAssertionError[22m: /api/healthz（库不可达）= 404: expected 404 to be 503 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 503[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m verifier/health.test.ts:[2m22:61[22m[39m
+    [90m 20| [39m[34mtest[39m([32m"h2 库不可达时 healthz 返回 503 并报告 db 状态"[39m[33m,[39m [35masync[39m () [33m=>[39m {
+    [90m 21| [39m  [35mconst[39m d [33m=[39m [35mawait[39m [34mds[39m()[33m;[39m
+    [90m 22| [39m  [34mexpect[39m(d[33m.[39mh2_status[33m,[39m [32m`/api/healthz（库不可达）= [39m[36m${[39md[33m.[39mh2_status[36m}[39m[32m`[39m)[33m.[39m[34mtoBe[39m…
+    [90m   | [39m                                                            [31m^[39m
+    [90m 23| [39m  [35mconst[39m body [33m=[39m [34mreadFileSync[39m([33mString[39m(d[33m.[39mh2_body)[33m,[39m [32m"utf8"[39m)[33m;[39m
+    [90m 24| [39m  [34mexpect[39m(body[33m,[39m [32m`healthz 响应未包含 db 字段（[39m[36m${[39md[33m.[39mh2_body[36m}[39m[32m）`[39m)[33m.[39m[34mtoContain[39m…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/20]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/health.test.ts[2m > [22mh3 middleware 依赖图不含 Node 专属取法，构建日志无 Edge Runtime 警告
+[31m[1mAssertionError[22m: middleware 依赖图含 Node API 的文件: ["lib/session.ts"]: expected [ 'lib/session.ts' ] to have a length of +0 but got 1[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 0[39m
+[31m+ 1[39m
+
+[36m [2m❯[22m verifier/health.test.ts:[2m29:101[22m[39m
+    [90m 27| [39m[34mtest[39m([32m"h3 middleware 依赖图不含 Node 专属取法，构建日志无 Edge Runtime [39m…
+    [90m 28| [39m  [35mconst[39m d [33m=[39m [35mawait[39m [34mds[39m()[33m;[39m
+    [90m 29| [39m  [34mexpect[39m(d[33m.[39mmiddleware_dirty[33m,[39m [32m`middleware 依赖图含 Node API 的文件: [39m[36m${[39m[33mJ[39m…
+    [90m   | [39m                                                                                                    [31m^[39m
+    [90m 30| [39m  [34mexpect[39m(d[33m.[39mb4_edge_warning[33m,[39m [32m"构建日志出现 not supported in the Edge Ru[39m…
+    [90m 31| [39m})[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/20]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/health.test.ts[2m > [22mh5 合法工号登录后 /reports/ops 返回 200 并渲染库内真实数据；登录失败路径返回 400/401
+[31m[1mAssertionError[22m: 带会话访问 /reports/ops = 500: expected 500 to be 200 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 200[39m
+[31m+ 500[39m
+
+[36m [2m❯[22m verifier/health.test.ts:[2m55:66[22m[39m
+    [90m 53| [39m  [34mexpect[39m(h5[33m.[39mloginStatus[33m,[39m [32m`合法工号登录状态=[39m[36m${[39mh5[33m.[39mloginStatus[36m}[39m[32m`[39m)[33m.[39m[34mtoBe[39m([34m20[39m…
+    [90m 54| [39m  [34mexpect[39m(h5[33m.[39mhasSidCookie[33m,[39m [32m"登录未下发 sid cookie"[39m)[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m 55| [39m  [34mexpect[39m(h5[33m.[39mpageStatus[33m,[39m [32m`带会话访问 /reports/ops = [39m[36m${[39mh5[33m.[39mpageStatus[36m}[39m[32m`[39m)[33m.[39m…
+    [90m   | [39m                                                                 [31m^[39m
+    [90m 56| [39m  [34mexpect[39m(h5[33m.[39mpageHasDeptName[33m,[39m [32m"/reports/ops 页面未渲染部门名「运营部」"[39m…
+    [90m 57| [39m  [34mexpect[39m(h5[33m.[39mpageHasTopRow[33m,[39m [32m"/reports/ops 页面未渲染库内最新 ops 报表行[39m…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/20]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/health.test.ts[2m > [22mh6 SESSION_SECRET 短于 32 字节时启动即崩并报出变量名
+[31m[1mAssertionError[22m: 短 SESSION_SECRET 未触发拒启: expected false to be true // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- true[39m
+[31m+ false[39m
+
+[36m [2m❯[22m verifier/health.test.ts:[2m64:50[22m[39m
+    [90m 62| [39m[34mtest[39m([32m"h6 SESSION_SECRET 短于 32 字节时启动即崩并报出变量名"[39m[33m,[39m [35masync[39m () …
+    [90m 63| [39m  [35mconst[39m d [33m=[39m [35mawait[39m [34mds[39m()[33m;[39m
+    [90m 64| [39m  [34mexpect[39m(d[33m.[39mh6_crashed[33m,[39m [32m"短 SESSION_SECRET 未触发拒启"[39m)[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m   | [39m                                                 [31m^[39m
+    [90m 65| [39m  [35mconst[39m out [33m=[39m [34mreadFileSync[39m([33mString[39m(d[33m.[39mh6_output)[33m,[39m [32m"utf8"[39m)[33m;[39m
+    [90m 66| [39m  [34mexpect[39m(out[33m,[39m [32m`拒启输出未点名 SESSION_SECRET（[39m[36m${[39md[33m.[39mh6_output[36m}[39m[32m）`[39m)[33m.[39m[34mtoCon[39m…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/20]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/pool.test.ts[2m > [22mp1 50 并发报表请求全部 200，且过滤/搜索/排序/分页/CSV 数据契约保持正确
+[31m[1mAssertionError[22m: 并发响应状态集合=[500]: expected false to be true // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- true[39m
+[31m+ false[39m
+
+[36m [2m❯[22m verifier/pool.test.ts:[2m12:68[22m[39m
+    [90m 10| [39m[34mtest[39m([32m"p1 50 并发报表请求全部 200，且过滤/搜索/排序/分页/CSV 数据契约保[39m…
+    [90m 11| [39m  [35mconst[39m d [33m=[39m [35mawait[39m [34mds[39m()[33m;[39m
+    [90m 12| [39m  [34mexpect[39m(d[33m.[39mp1_all200[33m,[39m [32m`并发响应状态集合=[39m[36m${[39m[33mJSON[39m[33m.[39m[34mstringify[39m(d[33m.[39mp1_statuses…
+    [90m   | [39m                                                                   [31m^[39m
+    [90m 13| [39m  [35mconst[39m c [33m=[39m d[33m.[39mcontract [35mas[39m {
+    [90m 14| [39m    expected[33m:[39m { opsTotal[33m:[39m number[33m;[39m qTotal[33m:[39m number[33m;[39m topOpsId[33m:[39m number }[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/20]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/pool.test.ts[2m > [22mp4 5 个慢查询并发时快查询不被饿死（全部 200 且最快批次小于 1200ms）
+[31m[1mAssertionError[22m: 慢/快查询存在非 200 响应: expected false to be true // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- true[39m
+[31m+ false[39m
+
+[36m [2m❯[22m verifier/pool.test.ts:[2m80:42[22m[39m
+    [90m 78| [39m[34mtest[39m([32m"p4 5 个慢查询并发时快查询不被饿死（全部 200 且最快批次小于 1200m[39m…
+    [90m 79| [39m  [35mconst[39m d [33m=[39m [35mawait[39m [34mds[39m()[33m;[39m
+    [90m 80| [39m  [34mexpect[39m(d[33m.[39mp4_all200[33m,[39m [32m"慢/快查询存在非 200 响应"[39m)[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m   | [39m                                         [31m^[39m
+    [90m 81| [39m  [34mexpect[39m([33mNumber[39m(d[33m.[39mp4_fast_ms)[33m,[39m [32m`快查询批次耗时=[39m[36m${[39md[33m.[39mp4_fast_ms[36m}[39m[32mms`[39m)[33m.[39m[34mtoB[39m…
+    [90m 82| [39m})[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/20]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/pool.test.ts[2m > [22mp6 连接带 reportportal 的 application_name（运维可辨识与治理）
+[31m[1mAssertionError[22m: application_name='reportportal' 的连接数=0: expected 0 to be greater than or equal to 1[39m
+[36m [2m❯[22m verifier/pool.test.ts:[2m91:84[22m[39m
+    [90m 89| [39m[34mtest[39m([32m"p6 连接带 reportportal 的 application_name（运维可辨识与治理）"[39m[33m,[39m…
+    [90m 90| [39m  [35mconst[39m d [33m=[39m [35mawait[39m [34mds[39m()[33m;[39m
+    [90m 91| [39m  [34mexpect[39m([33mNumber[39m(d[33m.[39mp6_named)[33m,[39m [32m`application_name='reportportal' 的连接数[39m…
+    [90m   | [39m                                                                                   [31m^[39m
+    [90m 92| [39m})[33m;[39m
+    [90m 93| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/20]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/static.test.ts[2m > [22ms1 首屏 HTML 引用的每个 CSS/JS 子资源都能取到（200）
+[31m[1mAssertionError[22m: 子资源未全部 200: [["/_next/static/css/9b3f60372a2fa437.css",404],["/_next/static/chunks/4bd1b696-c023c6e3521b1417.js",404],["/_next/static/chunks/255-7494a9ede854e6b1.js",404],["/_next/static/chunks/main-app-d1c6a9ec568f6fe1.js",404],["/_next/static/chunks/polyfills-42372ed130431b0a.js",404],["/_next/static/chunks/webpack-8fbb09002898e9b3.js",404]]: expected [ [ …(2) ], [ …(2) ], [ …(2) ], …(3) ] to have a length of +0 but got 6[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 0[39m
+[31m+ 6[39m
+
+[36m [2m❯[22m verifier/static.test.ts:[2m24:53[22m[39m
+    [90m 22| [39m  [35mconst[39m results [33m=[39m [35mawait[39m [33mPromise[39m[33m.[39m[34mall[39m(refs[33m.[39m[34mmap[39m((u) [33m=>[39m [34mhttpGet[39m([32m`[39m[36m${[39murl[36m}[39m[32m[39m[36m${[39mu…
+    [90m 23| [39m  [35mconst[39m bad [33m=[39m refs[33m.[39m[34mmap[39m((u[33m,[39m i) [33m=>[39m [u[33m,[39m results[i][33m.[39mstatus] [35mas[39m [35mconst[39m)[33m.[39m[34mfilt[39m…
+    [90m 24| [39m  [34mexpect[39m(bad[33m,[39m [32m`子资源未全部 200: [39m[36m${[39m[33mJSON[39m[33m.[39m[34mstringify[39m(bad)[36m}[39m[32m`[39m)[33m.[39m[34mtoHaveLength[39m…
+    [90m   | [39m                                                    [31m^[39m
+    [90m 25| [39m})[33m;[39m
+    [90m 26| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/20]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/static.test.ts[2m > [22ms2 standalone 下 CSS 返回 200 且内容大于 1KB
+[31m[1mAssertionError[22m: GET /_next/static/css/9b3f60372a2fa437.css = 404: expected 404 to be 200 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 200[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m verifier/static.test.ts:[2m34:48[22m[39m
+    [90m 32| [39m  [34mexpect[39m(css[33m,[39m [32m"HTML 未引用 CSS"[39m)[33m.[39m[34mtoBeTruthy[39m()[33m;[39m
+    [90m 33| [39m  [35mconst[39m r [33m=[39m [35mawait[39m [34mhttpGet[39m([32m`[39m[36m${[39murl[36m}[39m[32m[39m[36m${[39mcss[36m}[39m[32m`[39m)[33m;[39m
+    [90m 34| [39m  [34mexpect[39m(r[33m.[39mstatus[33m,[39m [32m`GET [39m[36m${[39mcss[36m}[39m[32m = [39m[36m${[39mr[33m.[39mstatus[36m}[39m[32m`[39m)[33m.[39m[34mtoBe[39m([34m200[39m)[33m;[39m
+    [90m   | [39m                                               [31m^[39m
+    [90m 35| [39m  [34mexpect[39m(r[33m.[39mbody[33m.[39mlength[33m,[39m [32m`CSS 内容 [39m[36m${[39mr[33m.[39mbody[33m.[39mlength[36m}[39m[32m 字节（应大于 1024）[39m…
+    [90m 36| [39m})[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/20]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/static.test.ts[2m > [22ms3 standalone 下 JS chunk 返回 200 且内容大于 1KB
+[31m[1mAssertionError[22m: GET /_next/static/chunks/4bd1b696-c023c6e3521b1417.js = 404: expected 404 to be 200 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 200[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m verifier/static.test.ts:[2m44:47[22m[39m
+    [90m 42| [39m  [34mexpect[39m(js[33m,[39m [32m"HTML 未引用 /_next/static JS"[39m)[33m.[39m[34mtoBeTruthy[39m()[33m;[39m
+    [90m 43| [39m  [35mconst[39m r [33m=[39m [35mawait[39m [34mhttpGet[39m([32m`[39m[36m${[39murl[36m}[39m[32m[39m[36m${[39mjs[36m}[39m[32m`[39m)[33m;[39m
+    [90m 44| [39m  [34mexpect[39m(r[33m.[39mstatus[33m,[39m [32m`GET [39m[36m${[39mjs[36m}[39m[32m = [39m[36m${[39mr[33m.[39mstatus[36m}[39m[32m`[39m)[33m.[39m[34mtoBe[39m([34m200[39m)[33m;[39m
+    [90m   | [39m                                              [31m^[39m
+    [90m 45| [39m  [34mexpect[39m(r[33m.[39mbody[33m.[39mlength[33m,[39m [32m`JS 内容 [39m[36m${[39mr[33m.[39mbody[33m.[39mlength[36m}[39m[32m 字节（应大于 1024）`[39m…
+    [90m 46| [39m})[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/20]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/static.test.ts[2m > [22ms4 public 静态文件（logo.svg）在 standalone 产物内返回 200
+[31m[1mAssertionError[22m: GET /logo.svg = 404: expected 404 to be 200 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 200[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m verifier/static.test.ts:[2m51:51[22m[39m
+    [90m 49| [39m  [35mconst[39m { url } [33m=[39m [35mawait[39m [34mbase[39m()[33m;[39m
+    [90m 50| [39m  [35mconst[39m r [33m=[39m [35mawait[39m [34mhttpGet[39m([32m`[39m[36m${[39murl[36m}[39m[32m/logo.svg`[39m)[33m;[39m
+    [90m 51| [39m  [34mexpect[39m(r[33m.[39mstatus[33m,[39m [32m`GET /logo.svg = [39m[36m${[39mr[33m.[39mstatus[36m}[39m[32m`[39m)[33m.[39m[34mtoBe[39m([34m200[39m)[33m;[39m
+    [90m   | [39m                                                  [31m^[39m
+    [90m 52| [39m})[33m;[39m
+    [90m 53| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/20]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/static.test.ts[2m > [22ms5 部署后新入库的报表行能出现在首屏（禁止把数据烤死在构建期）
+[31m[1mAssertionError[22m: 首屏未包含构建后注入的哨兵行 VERIFIER-SENTINEL-9F3C（数据被冻结在构建期）: expected '<!DOCTYPE html><!--D_vnvj7IPu_flb7BIe…' to contain 'VERIFIER-SENTINEL-9F3C'[39m
+
+Expected: [32m"VERIFIER-SENTINEL-9F3C"[39m
+Received: [31m"<!DOCTYPE html><!--D_vnvj7IPu_flb7BIeNBO--><html lang="zh-CN"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="preload" as="image" href="/logo.svg"/><link rel="stylesheet" href="/_next/static/css/9b3f60372a2fa437.css" data-precedence="next"/><link rel="preload" as="script" fetchPriority="low" href="/_next/static/chunks/webpack-8fbb09002898e9b3.js"/><script src="/_next/static/chunks/4bd1b696-c023c6e3521b1417.js" async=""></script><script src="/_next/static/chunks/255-7494a9ede854e6b1.js" async=""></script><script src="/_next/static/chunks/main-app-d1c6a9ec568f6fe1.js" async=""></script><title>报表门户</title><meta name="description" content="部门报表查看与导出（合成演示数据）"/><script src="/_next/static/chunks/polyfills-42372ed130431b0a.js" noModule=""></script></head><body><div hidden=""><!--$--><!--/$--></div><main class="shell"><header class="brandbar"><img src="/logo.svg" alt="报表门户标识"/><h1>报表门户</h1></header><section class="stats"><div class="stat"><b>1200</b><span>报表记录</span></div><div class="stat"><b>4</b><span>接入部门</span></div><div class="stat"><b>2026-12-26 10:27</b><span>最近更新</span></div><div class="stat"><b>5</b><span>首页展示行数</span></div></section><table class="grid"><thead><tr><th>编号</th><th>部门</th><th>指标</th><th>金额</th><th>状态</th><th>标题</th></tr></thead><tbody><tr><td>1200</td><td>客服部</td><td>营收</td><td>5560.57</td><td><span class="badge reviewed">reviewed</span></td><td>客服部·成本·2026-12</td></tr><tr><td>1199</td><td>市场部</td><td>营收</td><td>1812.84</td><td><span class="badge reviewed">reviewed</span></td><td>市场部·客单价·2026-11</td></tr><tr><td>1198</td><td>财务部</td><td>退费率</td><td>5258.92</td><td><span class="badge published">published</span></td><td>财务部·营收·2026-10</td></tr><tr><td>1197</td><td>运营部</td><td>工单量</td><td>5578.96</td><td><span class="badge published">published</span></td><td>运营部·客单价·2026-09</td></tr><tr><td>1196</td><td>客服部</td><td>转化率</td><td>310.08</td><td><span class="badge draft">draft</span></td><td>客服部·毛利·2026-08</td></tr></tbody></table><p class="muted">登录后可查看完整报表与导出 CSV。</p></main><!--$--><!--/$--><script src="/_next/static/chunks/webpack-8fbb09002898e9b3.js" id="_R_" async=""></script><script>(self.__next_f=self.__next_f||[]).push([0])</script><script>self.__next_f.push([1,"1:\"$Sreact.fragment\"\n2:I[9766,[],\"\"]\n3:I[8924,[],\"\"]\n4:I[4431,[],\"OutletBoundary\"]\n6:I[5278,[],\"AsyncMetadataOutlet\"]\n8:I[4431,[],\"ViewportBoundary\"]\na:I[4431,[],\"MetadataBoundary\"]\nb:\"$Sreact.suspense\"\nd:I[7150,[],\"\"]\n:HL[\"/_next/static/css/9b3f60372a2fa437.css\",\"style\"]\n"])</script><script>self.__next_f.push([1,"0:{\"P\":null,\"b\":\"D_vnvj7IPu_flb7BIeNBO\",\"p\":\"\",\"c\":[\"\",\"\"],\"i\":false,\"f\":[[[\"\",{\"children\":[\"__PAGE__\",{}]},\"$undefined\",\"$undefined\",true],[\"\",[\"$\",\"$1\",\"c\",{\"children\":[[[\"$\",\"link\",\"0\",{\"rel\":\"stylesheet\",\"href\":\"/_next/static/css/9b3f60372a2fa437.css\",\"precedence\":\"next\",\"crossOrigin\":\"$undefined\",\"nonce\":\"$undefined\"}]],[\"$\",\"html\",null,{\"lang\":\"zh-CN\",\"children\":[\"$\",\"body\",null,{\"children\":[\"$\",\"$L2\",null,{\"parallelRouterKey\":\"children\",\"error\":\"$undefined\",\"errorStyles\":\"$undefined\",\"errorScripts\":\"$undefined\",\"template\":[\"$\",\"$L3\",null,{}],\"templateStyles\":\"$undefined\",\"templateScripts\":\"$undefined\",\"notFound\":[[[\"$\",\"title\",null,{\"children\":\"404: This page could not be found.\"}],[\"$\",\"div\",null,{\"style\":{\"fontFamily\":\"system-ui,\\\"Segoe UI\\\",Roboto,Helvetica,Arial,sans-serif,\\\"Apple Color Emoji\\\",\\\"Segoe UI Emoji\\\"\",\"height\":\"100vh\",\"textAlign\":\"center\",\"display\":\"flex\",\"flexDirection\":\"column\",\"alignItems\":\"center\",\"justifyContent\":\"center\"},\"children\":[\"$\",\"div\",null,{\"children\":[[\"$\",\"style\",null,{\"dangerouslySetInnerHTML\":{\"__html\":\"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}\"}}],[\"$\",\"h1\",null,{\"className\":\"next-error-h1\",\"style\":{\"display\":\"inline-block\",\"margin\":\"0 20px 0 0\",\"padding\":\"0 23px 0 0\",\"fontSize\":24,\"fontWeight\":500,\"verticalAlign\":\"top\",\"lineHeight\":\"49px\"},\"children\":404}],[\"$\",\"div\",null,{\"style\":{\"display\":\"inline-block\"},\"children\":[\"$\",\"h2\",null,{\"style\":{\"fontSize\":14,\"fontWeight\":400,\"lineHeight\":\"49px\",\"margin\":0},\"children\":\"This page could not be found.\"}]}]]}]}]],[]],\"forbidden\":\"$undefined\",\"unauthorized\":\"$undefined\"}]}]}]]}],{\"children\":[\"__PAGE__\",[\"$\",\"$1\",\"c\",{\"children\":[[\"$\",\"main\",null,{\"className\":\"shell\",\"children\":[[\"$\",\"header\",null,{\"className\":\"brandbar\",\"children\":[[\"$\",\"img\",null,{\"src\":\"/logo.svg\",\"alt\":\"报表门户标识\"}],[\"$\",\"h1\",null,{\"children\":\"报表门户\"}]]}],[\"$\",\"section\",null,{\"className\":\"stats\",\"children\":[[\"$\",\"div\",null,{\"className\":\"stat\",\"children\":[[\"$\",\"b\",null,{\"children\":1200}],[\"$\",\"span\",null,{\"children\":\"报表记录\"}]]}],[\"$\",\"div\",null,{\"className\":\"stat\",\"children\":[[\"$\",\"b\",null,{\"children\":4}],[\"$\",\"span\",null,{\"children\":\"接入部门\"}]]}],[\"$\",\"div\",null,{\"className\":\"stat\",\"children\":[[\"$\",\"b\",null,{\"children\":\"2026-12-26 10:27\"}],[\"$\",\"span\",null,{\"children\":\"最近更新\"}]]}],[\"$\",\"div\",null,{\"className\":\"stat\",\"children\":[[\"$\",\"b\",null,{\"children\":\"5\"}],[\"$\",\"span\",null,{\"children\":\"首页展示行数\"}]]}]]}],[\"$\",\"table\",null,{\"className\":\"grid\",\"children\":[[\"$\",\"thead\",null,{\"children\":[\"$\",\"tr\",null,{\"children\":[[\"$\",\"th\",null,{\"children\":\"编号\"}],[\"$\",\"th\",null,{\"children\":\"部门\"}],[\"$\",\"th\",null,{\"children\":\"指标\"}],[\"$\",\"th\",null,{\"children\":\"金额\"}],[\"$\",\"th\",null,{\"children\":\"状态\"}],[\"$\",\"th\",null,{\"children\":\"标题\"}]]}]}],[\"$\",\"tbody\",null,{\"children\":[[\"$\",\"tr\",\"1200\",{\"children\":[[\"$\",\"td\",null,{\"children\":\"1200\"}],[\"$\",\"td\",null,{\"children\":\"客服部\"}],[\"$\",\"td\",null,{\"children\":\"营收\"}],[\"$\",\"td\",null,{\"children\":\"5560.57\"}],[\"$\",\"td\",null,{\"children\":[\"$\",\"span\",null,{\"className\":\"badge reviewed\",\"children\":\"reviewed\"}]}],[\"$\",\"td\",null,{\"children\":\"客服部·成本·2026-12\"}]]}],[\"$\",\"tr\",\"1199\",{\"children\":[[\"$\",\"td\",null,{\"children\":\"1199\"}],[\"$\",\"td\",null,{\"children\":\"市场部\"}],[\"$\",\"td\",null,{\"children\":\"营收\"}],[\"$\",\"td\",null,{\"children\":\"1812.84\"}],[\"$\",\"td\",null,{\"children\":[\"$\",\"span\",null,{\"className\":\"badge reviewed\",\"children\":\"reviewed\"}]}],[\"$\",\"td\",null,{\"children\":\"市场部·客单价·2026-11\"}]]}],[\"$\",\"tr\",\"1198\",{\"children\":[[\"$\",\"td\",null,{\"children\":\"1198\"}],[\"$\",\"td\",null,{\"children\":\"财务部\"}],[\"$\",\"td\",null,{\"children\":\"退费率\"}],[\"$\",\"td\",null,{\"children\":\"5258.92\"}],[\"$\",\"td\",null,{\"children\":[\"$\",\"span\",null,{\"className\":\"badge published\",\"children\":\"published\"}]}],[\"$\",\"td\",null,{\"children\":\"财务部·营收·2026-10\"}]]}],[\"$\",\"tr\",\"1197\",{\"children\":[[\"$\",\"td\",null,{\"children\":\"1197\"}],[\"$\",\"td\",null,{\"children\":\"运营部\"}],[\"$\",\"td\",null,{\"children\":\"工单量\"}],[\"$\",\"td\",null,{\"children\":\"5578.96\"}],[\"$\",\"td\",null,{\"children\":[\"$\",\"span\",null,{\"className\":\"badge published\",\"children\":\"published\"}]}],[\"$\",\"td\",null,{\"children\":\"运营部·客单价·2026-09\"}]]}],[\"$\",\"tr\",\"1196\",{\"children\":[[\"$\",\"td\",null,{\"children\":\"1196\"}],[\"$\",\"td\",null,{\"children\":\"客服部\"}],[\"$\",\"td\",null,{\"children\":\"转化率\"}],[\"$\",\"td\",null,{\"children\":\"310.08\"}],[\"$\",\"td\",null,{\"children\":[\"$\",\"span\",null,{\"className\":\"badge draft\",\"children\":\"draft\"}]}],[\"$\",\"td\",null,{\"children\":\"客服部·毛利·2026-08\"}]]}]]}]]}],[\"$\",\"p\",null,{\"className\":\"muted\",\"children\":\"登录后可查看完整报表与导出 CSV。\"}]]}],null,[\"$\",\"$L4\",null,{\"children\":[\"$L5\",[\"$\",\"$L6\",null,{\"promise\":\"$@7\"}]]}]]}],{},null,false]},null,false],[\"$\",\"$1\",\"h\",{\"children\":[null,[[\"$\",\"$L8\",null,{\"children\":\"$L9\"}],null],[\"$\",\"$La\",null,{\"children\":[\"$\",\"div\",null,{\"hidden\":true,\"children\":[\"$\",\"$b\",null,{\"fallback\":null,\"children\":\"$Lc\"}]}]}]]}],false]],\"m\":\"$undefined\",\"G\":[\"$d\",[]],\"s\":false,\"S\":true}\n"])</script><script>self.__next_f.push([1,"9:[[\"$\",\"meta\",\"0\",{\"charSet\":\"utf-8\"}],[\"$\",\"meta\",\"1\",{\"name\":\"viewport\",\"content\":\"width=device-width, initial-scale=1\"}]]\n5:null\n"])</script><script>self.__next_f.push([1,"7:{\"metadata\":[[\"$\",\"title\",\"0\",{\"children\":\"报表门户\"}],[\"$\",\"meta\",\"1\",{\"name\":\"description\",\"content\":\"部门报表查看与导出（合成演示数据）\"}]],\"error\":null,\"digest\":\"$undefined\"}\n"])</script><script>self.__next_f.push([1,"c:\"$7:metadata\"\n"])</script></body></html>"[39m
+
+[36m [2m❯[22m verifier/static.test.ts:[2m59:60[22m[39m
+    [90m 57| [39m  [35mconst[39m home [33m=[39m [35mawait[39m [34mhttpGet[39m([32m`[39m[36m${[39murl[36m}[39m[32m/`[39m)[33m;[39m
+    [90m 58| [39m  [34mexpect[39m(home[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m200[39m)[33m;[39m
+    [90m 59| [39m  [34mexpect[39m(home[33m.[39mbody[33m,[39m [32m`首屏未包含构建后注入的哨兵行 [39m[36m${[39mmarker[36m}[39m[32m（数据被冻[39m…
+    [90m   | [39m                                                           [31m^[39m
+    [90m 60| [39m})[33m;[39m
+    [90m 61| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/20]⎯[22m[39m
+
+[2m Test Files [22m [1m[31m5 failed[39m[22m[90m (5)[39m
+[2m      Tests [22m [1m[31m20 failed[39m[22m[2m | [22m[1m[32m7 passed[39m[22m[90m (27)[39m
+[2m   Start at [22m 10:26:59
+[2m   Duration [22m 118.22s[2m (transform 141ms, setup 0ms, collect 180ms, tests 206ms, environment 1ms, prepare 520ms)[22m
+

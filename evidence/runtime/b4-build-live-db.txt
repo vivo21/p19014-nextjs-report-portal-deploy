@@ -1,11 +1,11 @@
 
 > reportportal@0.1.0 build
-> next build && node scripts/copy-standalone.mjs
+> next build
 
    ▲ Next.js 15.5.31
 
    Creating an optimized production build ...
- ✓ Compiled successfully in 4.4s
+ ✓ Compiled successfully in 6.5s
    Linting and checking validity of types ...
    Collecting page data ...
    Generating static pages (0/4) ...
@@ -18,12 +18,12 @@
 
 Route (app)                                 Size  First Load JS
 ┌ ƒ /                                      138 B         103 kB
-├ ○ /_not-found                            991 B         104 kB
+├ ○ /_not-found                            995 B         104 kB
 ├ ƒ /api/auth/login                        138 B         103 kB
 ├ ƒ /api/healthz                           138 B         103 kB
 ├ ƒ /api/reports                           138 B         103 kB
 ├ ƒ /api/reports/export                    138 B         103 kB
-├ ○ /login                                 716 B         104 kB
+├ ○ /login                                 712 B         104 kB
 └ ƒ /reports/[dept]                        138 B         103 kB
 + First Load JS shared by all             103 kB
   ├ chunks/255-7494a9ede854e6b1.js       46.6 kB
@@ -36,5 +36,9 @@ Route (app)                                 Size  First Load JS
 ○  (Static)   prerendered as static content
 ƒ  (Dynamic)  server-rendered on demand
 
-alt: static 与 public 已并入 standalone 产物
+
+> reportportal@0.1.0 postbuild
+> node scripts/stage-standalone.mjs
+
+standalone 分发就绪：.next/static 与 public 已随产物打包
 

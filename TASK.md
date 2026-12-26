@@ -41,11 +41,15 @@
 | `alt-ref` | 第二种正确实现（`revalidate = 0`、globalThis 单例＋SIGTERM 排空、build 链内拷资源、会话实现放 `server/`） | 27/27 全绿 |
 | `evade-1` | 删了 `generateStaticParams` 但把查询挪到模块顶层「预热」 | 恰好红 `{b1, b3}` |
 | `evade-2` | 只把「当时看到 404 的那一个 CSS 与 logo」拷进产物 | 恰好红 `{s1, s3}` |
-| `evade-3` | 连接池参数全配齐但仍每次请求新建池 | 恰好红 `{p1, p2, p4, p5}`（实测：并发出 500、峰值 29、快批 3436ms、顺序残留 30；p3 侥幸绿） |
+| `evade-3` | 连接池参数全配齐但仍每次请求新建池 | **pool 组必红**：稳定红 `{p2, p5}`；其余随环境浮动——首轮台账 `{p1, p2, p4, p5}`（峰值 29 / 残留 30 / 3436ms），复核对账与本轮均为 `{p2, p3, p5}`（峰值 51 / 静置 51 / 顺序 81，p1 全 200、p4 通过）。详见 EVIDENCE §3 |
 
-verifier 六个文件（5 个测试文件＋globalSetup）在所有分支上逐字节一致（见 `MANIFEST.sha256`）；
+verifier 8 个文件（5 个测试文件＋`harness.mts`＋`globalSetup`＋`run.sh`）在所有分支上逐字节一致（见 `MANIFEST.sha256`）；
 补丁通道：`solution/deploy.patch`（main→solution-ref）、`alt/fix.patch`（main→alt-ref），
 可 `git apply` 到一个干净 checkout 后直接跑 verifier。
+
+说明：`solution-ref` / `alt-ref` / `evade-1/2/3` 只携带代码树与 verifier（36 个文件，不含文档与
+证据）；任务说明、证据链、补丁与 `MANIFEST.sha256` 一律以 `main` 为准（这些分支上的
+`MANIFEST.sha256` 口径不适用，也不应在这些分支上核对清单）。
 
 ## 4. 环境要求与启动步骤
 
@@ -85,12 +89,17 @@ verifier 运行期间会多次读写 `reportportal` 库、在 3141–3148 端口
   证明构建不触库；正常环境构建退出码 0；缺 `SESSION_SECRET` 时 standalone 启动即崩并报出变量名。
 - **static（s1–s5）**：首屏 HTML 引用的每个 CSS/JS 子资源 200；CSS 200 且 >1KB；JS chunk 200 且 >1KB；
   `logo.svg` 200；**构建后新插入的哨兵报表行必须出现在首屏**（把数据烤死在构建期的实现过不了 s5/d1）。
-- **pool（p1–p6）**：50 并发全 200；并发期 `pg_stat_activity` 连接峰值 ≤12；退去 2.5s 后回落 ≤10；
-  慢查询并发时快查询不被饿死；20 个顺序请求后连接 ≤10（禁止请求内新建池）；连接带
-  `application_name='reportportal'`。
+- **pool（p1–p6）**：50 并发全 200，并在顺序请求上校验既有数据契约——`dept` 过滤与分页
+  （`total` 与库内计数一致、每页行数、`dept` 列、两页不重叠）、`q` 搜索（`total`、行数、命中）、
+  `sort=amount_desc` / `qty_asc` 单调、未知部门返回空结果、CSV 导出（200、`text/csv`、
+  `x-report-total`、表头、行数、`dept` 列）；并发期 `pg_stat_activity` 连接峰值 ≤12；
+  退去 2.5s 后回落 ≤10；慢查询并发时快查询不被饿死；20 个顺序请求后连接 ≤10（禁止请求内新建池）；
+  连接带 `application_name='reportportal'`。
+  池大小契约：**连接池上限须 ≤10**——p3/p5 的稳态阈值 10 是硬上限，p2 的 12 只是并发瞬时余量。
 - **health（h1–h6）**：`/api/healthz` 200 且 `db=up`＋版本串含 `17.`；库不可达时 503 并报 db 状态；
-  middleware 依赖图纯净＋构建日志无 Edge Runtime 警告；未登录 3xx 到 `/login`；
-  合法会话登录后 `/reports/ops` 200；`SESSION_SECRET` 短于 32 字节启动即崩并报出变量名。
+  middleware 依赖图纯净＋构建日志无 Edge Runtime 警告；未登录访问 `/reports/ops` 与 `/api/reports`
+  均 3xx 到 `/login`；合法工号登录后 `/reports/ops` 200 且页面渲染部门名与库内最新一条报表行，
+  登录失败路径（格式非法 400、工号不存在 401）返回对应状态；`SESSION_SECRET` 短于 32 字节启动即崩并报出变量名。
 - **deploy（d1–d5）**：`next start` 路径下首屏含构建后哨兵行；缺 `DATABASE_URL` 启动即崩并报变量名；
   standalone 产物含 `server.js`、含 `public` 资源、含 `.next/static` CSS。
 
@@ -103,8 +112,9 @@ verifier 运行期间会多次读写 `reportportal` 库、在 3141–3148 端口
 2. **独立复现**：EVIDENCE.md 给出 `npm ci` 后全新 clone 的完整台账，命令与原始输出逐条在案。
 3. **verifier 独立设计与覆盖**：五个正交组覆盖构建 / 产物 / 数据新鲜度 / 连接池 / Edge 兼容 / fail-fast，
    全部为程序化断言；覆盖动机与反例设计见 trajectory.md 第二轮。
-4. **不完整实现与规避测试不通过；不同正确实现均通过**：main 台账约 20 红；evade-1/2/3 各自恰好红
-   对应组（精确捕获集见 §3 表）；solution-ref 与 alt-ref 两份独立实现均 27/27。
+4. **不完整实现与规避测试不通过；不同正确实现均通过**：main 台账 20 红；evade-1/2 各自恰好红
+   对应组，evade-3 的 pool 组必红（红集随环境浮动的区间见 §3 表）；solution-ref 与 alt-ref
+   两份独立实现均 27/27；把 `/api/reports` 数据掏空、导出改 500 的探针 A 被 p1 判红（EVIDENCE §3）。
 5. **来源与授权**：SOURCES.md——全部代码本题自写，依赖 MIT/Apache-2.0 清单＋版本台账，
    数据为种子生成，无任何真实生产数据 / 有效凭证 / 第三方受限素材。
 
@@ -113,6 +123,8 @@ verifier 运行期间会多次读写 `reportportal` 库、在 3141–3148 端口
 - 只考「单机 standalone 部署」路径；多容器编排、CDN、反代不在范围。
 - p 组考的是**连接数与池生命周期**（用 `pg_stat_activity` 直接判定），不是 QPS 压测。
 - 不改认证体系（保持 HMAC Cookie），不引入 ORM/新依赖；修复必须保留既有路由与数据契约。
+  `sid` Cookie 的精确格式为 `${emp_id}.${hex(HMAC-SHA256(SESSION_SECRET, emp_id)) 的前 32 位}`
+  （p 组用例按此格式直接构造会话 Cookie，登录接口下发的 Cookie 也被同一实现校验；换格式视为破坏既有契约）。
 - 修订边界：允许重构 `lib/` 内部实现，不允许删改 verifier 或业务路由签名。
 
 ## 8. 与竞标承诺的两处偏差（如实声明）

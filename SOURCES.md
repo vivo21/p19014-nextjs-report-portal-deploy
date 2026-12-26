@@ -2,7 +2,8 @@
 
 ## 1. 自写内容
 
-- 全部业务源码（页面、API 路由、lib、middleware、instrumentation）、verifier 六文件、
+- 全部业务源码（页面、API 路由、lib、middleware、instrumentation）、verifier 8 个文件
+  （5 个测试文件 + `harness.mts` + `globalSetup` + `run.sh`）、
   迁移与种子脚本、文档与补丁：均为本题构建时自行编写，无复制粘贴的第三方代码。
 - `public/logo.svg`：自绘（文字＋简单几何路径），无第三方素材。
 - 文案与业务设定（公司、部门、员工、报表字段）：虚构。

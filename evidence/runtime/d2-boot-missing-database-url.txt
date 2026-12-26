@@ -3,4 +3,4 @@
    - Network:      http://0.0.0.0:3148
 
  ✓ Starting...
-CONFIG_MISSING: DATABASE_URL 未设置
+CONFIG_MISSING: DATABASE_URL 未设置（standalone 启动必须提供数据库连接串）
